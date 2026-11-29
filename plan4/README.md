@@ -98,7 +98,8 @@ Sulphur 3 是**标准非 Turbo 的 H3 fine-tune**，20 步采样范式与 plan1 
 - [x] 模型：4B TE + mmproj + 4B 矩阵；8B / 8B-heretic int8 TE + 8B 矩阵；
       Sulphur Q4_K_M（11,564,180,576 B）；视频 VAE int8（2,811,065,184 B）；音频 VAE fp32
 - [x] `gguf` 包已装进 `.venv`（0.19.0，阿里云镜像；ComfyUI-GGUF 节点依赖）
-- [x] Desktop 启动参数已生效（`/system_stats` argv 已确认 5 条全在）
+- [x] Desktop 启动参数：**每次重启后必须验证 argv**——2026-11-29 出过 UI 填了不写盘、
+      argv 全空导致 20 s 跑 4+ 小时的事故；有效参数见仓库根 `启动参数速查.md` §3
 - [x] 首测通过：864×480 / 124 帧 / 20 步 / seed `3538674239439636468` = **315.3 s**，产物正常
 - [x] 首测发现并修复：`ClipProjLoader` 看不到 GGUF → `CLIPLoaderGGUF` + `ClipProjApply`；
       4B `Qwen3_4B` 缺 `preprocess_embed` → `install_video_blocks` 加 `getattr` 跳过；ffmpeg 9.0.2 → 9.1
@@ -106,6 +107,8 @@ Sulphur 3 是**标准非 Turbo 的 H3 fine-tune**，20 步采样范式与 plan1 
 - [x] 8B / 8B-heretic 脚本族 8 个已移植（Sulphur 权重 + int8 VAE + int8 编码器）
 - [x] 用户实测 `workflows/sulphur_t2v_8b_heretic.json` 拖进 Desktop **可跑**（2026-11-26）
 - [x] 20 步实测：**480P × 5 s = 320 s、10 s = 723 s；720P × 5 s = 900 s**（主文档 §9.6）
+- [x] **20 s（481 帧）实测 = 2053 s ≈ 34 min**（参数完整时，与 plan1 2391 s 同量级）；
+      参数丢失（无 `--use-ck-attention`）时 4+ 小时跑不完——见 `启动参数速查.md`
 - [x] step0 卸载 A/B：同 seed 315.3 s → 330.5 s（+4.8%），显存确实释放；**短片净亏，价值在防爆卡死**
 - [x] Turbo LoRA 8 步已部署并实跑：**480P×5s=180.2 s / 10s=330.3 s、720P×5s=410.6 s**
       （显存峰值未采集，见 `bat\run_turbo_tests.md`）
