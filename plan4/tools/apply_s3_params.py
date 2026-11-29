@@ -44,7 +44,7 @@ def patch(path):
 
 
 def main():
-    files = [os.path.join(BAT, "gen_sulphur.py")] + sorted(glob.glob(os.path.join(BAT, "*8b*.py")))
+    files = sorted(glob.glob(os.path.join(BAT, "*", "gen_sulphur_*.py")))
     for p in files:
         print("%-38s %s" % (os.path.basename(p), patch(p)))
     return 0

@@ -34,8 +34,8 @@
 | `tools\make_bats.py` | 从 bat 目录的 py 生成 14 个同名 .bat 启动器（幂等） |
 | `tools\migrate_8b.py` | 从 plan1 移植 8B / 8B-heretic 脚本族的一次性工具 |
 | `tools\apply_s3_params.py` | 套用 S3 官方采样参数（SigmaShift + Euler），幂等且防自引用 |
-| `bat\gen_sulphur.py` | 多段生成（t2v / 首帧续接），20 步首测脚本 |
-| `bat\gen_sulphur_turbo.py` | Turbo LoRA 8 步脚本（`LoraLoaderModelOnly` 节点 1c） |
+| `bat\gen_sulphur_multisegment-4b.py` | 多段生成（t2v / 首帧续接），20 步首测脚本 |
+| `bat\gen_sulphur_multisegment-4b-turbo.py` | Turbo LoRA 8 步脚本（`LoraLoaderModelOnly` 节点 1c） |
 | `bat\run_turbo_tests.md` | Turbo 全套实测记录：耗时已测、**显存峰值待补**、step0 A/B 待做 |
 | `bat\gen_h3_{multisegment,ref2va,scenes,scenes_ref}-8b*.py` | plan1 的 8 个 8B / 8B-heretic 脚本，模型常量已换 Sulphur |
 | `bat\run_workflow.py` | 通用提交器，读任意 `API_workflows` 图，支持 24 种组合 |
@@ -133,14 +133,14 @@ Sulphur 3 是**标准非 Turbo 的 H3 fine-tune**，20 步采样范式与 plan1 
 | schedule | simple | simple | simple ✓ |
 | CFG | 1（guidance-distilled，negative prompt 被忽略） | 1 | 1 ✓ |
 | 提示词 | **结构化 JSON captions** | H3 三段式 | `prompt_s3.json` ✓ |
-| 加速 | Turbo LoRA 6–8 步（官方唯一推荐） | 20 步无加速 | `gen_sulphur_turbo.py` ✓ |
+| 加速 | Turbo LoRA 6–8 步（官方唯一推荐） | 20 步无加速 | `gen_sulphur_multisegment-4b-turbo.py` ✓ |
 
 已修正所有脚本与 24 条工作流（含 Turbo 8 步档）；`tools\apply_s3_params.py` 是幂等补丁且修复了 SigmaShift 自引用问题。
 
 **格式差异（社区核实 2026-11-26）**：S3 用 JSON 结构化 caption（`subjects / camera / temporal / audio_context` 等），
 H3 用三段式（`integrated_multimodal_description` 等）；社区没有 Sulphur 专属 skill。
 ⚠️ **Dynamic Prompts 会剥掉 JSON 花括号**——UI 里手贴会损坏提示词，必须走 API 提交
-（`run_workflow.py` / `gen_sulphur.py` / `gen_sulphur_turbo.py` 走 `POST /prompt`，正确）。详见提示词专文。
+（`run_workflow.py` / `gen_sulphur_multisegment-4b.py` / `gen_sulphur_multisegment-4b-turbo.py` 走 `POST /prompt`，正确）。详见提示词专文。
 
 **Corrector 暂不装**：`s3_corrector.safetensors` 7.44 GB，fp32 常驻约 8 GB；
 24 GB 卡上 DiT 11.6 + 8B TE 9~11 + 双 VAE 5.8 + corrector 8 会爆。官方也明确它是可选项。

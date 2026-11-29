@@ -21,8 +21,8 @@
                   段 i>0 仍切 fl2va 用上一段末帧首帧续接，拼接后像一次生成的长视频。
 
 用法:
-    python gen_h3_scenes_ref-8b-heretic.py --prompt-file 分镜.txt --ref-dir 参考图目录 [--ref-video 视频.mp4 ...]
-    python gen_h3_scenes_ref-8b-heretic.py        # 交互式
+    python gen_sulphur_scenes_ref-8b-heretic.py --prompt-file 分镜.txt --ref-dir 参考图目录 [--ref-video 视频.mp4 ...]
+    python gen_sulphur_scenes_ref-8b-heretic.py        # 交互式
 
 参考素材:
     --ref-dir   目录内所有图片按文件名排序，作为 <Picture 1..N>（最多 9 张，节点上限）

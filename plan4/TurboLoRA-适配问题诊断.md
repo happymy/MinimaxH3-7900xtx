@@ -48,7 +48,7 @@ ERROR lora diffusion_model.blocks.N.adaln_proj.linear.weight shape '[96768, 8]' 
 ## 5. 部署方式（不影响 20 步链路）
 
 - 新 LoRA 加到 `models\loras\`，**不删**旧的两个（供对照）。
-- 只改 turbo 资产：`bat\gen_sulphur_turbo.py` 与 `tools\make_workflows.py` 的 `lora_name` 指向新文件；12 条 turbo 工作流重生成。
+- 只改 turbo 资产：`bat\gen_sulphur_multisegment-4b-turbo.py` 与 `tools\make_workflows.py` 的 `lora_name` 指向新文件；12 条 turbo 工作流重生成。
 - 20 步的脚本、工作流、模型清单**零改动**。
 
 ## 6. 其他可行路线（社区资料，供参考）

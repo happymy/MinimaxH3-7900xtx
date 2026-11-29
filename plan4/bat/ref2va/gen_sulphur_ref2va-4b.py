@@ -1,28 +1,19 @@
 # -*- coding: utf-8 -*-
-"""MiniMax H3 参考图生成视频（ref2va）—— 多段参考图生成 + ffmpeg 拼接。【8B 破限(Heretic)文本编码器版】
+"""MiniMax H3 参考图生成视频（ref2va）—— 多段参考图生成 + ffmpeg 拼接。【4B 文本编码器版】
 
-与 gen_h3_ref2va.py（4B 版）唯一的差别是文本编码器三件套：
-    qwen3-vl-4b-heretic-Q4_K_M.gguf / krea2 / mmh3-4b-ClipProj-v3.1
- -> qwen3-vl-8b-heretic-1.3.0_fp8_e4m3fn.safetensors / boogu / mmh3-8b-ClipProj-v3.1
-ref2va 段 0 与 fl2va 段 i>0 两张图共用同一组常量，两张图同步切到 8B。
-分辨率、步数、采样器、seed、拼接逻辑全部一致，便于单变量对照。
-
-为什么 8B 值得试（ref2va 尤其明显）:
-    8B 与官方 32B 的 Qwen3-VL 视觉塔逐项相同（27 层 / hidden 1152 / deepstack [8,16,24]），
-    但语言侧从 4B 的 3-bit（MOSTLY_Q3_K_M）升到 FP8。参考图走视觉塔 -> 图像路径零损失，
-    提示词走语言侧 -> 语义路径升精度，这正是 ref2va/r2v 主力档。
+与 gen_sulphur_ref2va-4b-8b.py 唯一的差别是文本编码器三件套：4B GGUF 走 CLIPLoaderGGUF + ClipProjApply，8B 走 ClipProjLoader。两档共用 Sulphur DiT / VAE / 采样参数。
 
 显存:
-    8B(破限版) 编码期峰值约 11-12 GB（4B 约 3.6 GB）。8B 与 DiT 不能同时驻留，
+    4B 编码期峰值约 3.6 GB。TE 与 DiT 不驻留同一阶段，
     所以两个 ForceUnloadBeforeDecode 节点是必需而非优化：
       节点 6  在 latent 输出与 SamplerCustomAdvanced 之间 -> 采样前卸 8B
       节点 12 在 SamplerCustomAdvanced 与解码之间         -> 解码前卸 DiT
     段间 POST /free 保留，防上一段 8B 权重页残留。
 
 用法:
-    单段: python gen_h3_ref2va.py --prompt "..." --ref "a.png,b.png" [--size 864x480 --duration 5 --steps 20 --seed 123]
-    多段: python gen_h3_ref2va.py --segments 3 --prompt "..." --ref "D:/refs/a.png" [--size 864x480 ...]
-    交互: python gen_h3_ref2va.py        # 段数 -> 配置只问一次 -> 自动多段复用 -> 拼接长视频
+    单段: python gen_sulphur_ref2va-4b.py --prompt "..." --ref "a.png,b.png" [--size 864x480 --duration 5 --steps 20 --seed 123]
+    多段: python gen_sulphur_ref2va-4b.py --segments 3 --prompt "..." --ref "D:/refs/a.png" [--size 864x480 ...]
+    交互: python gen_sulphur_ref2va-4b.py        # 段数 -> 配置只问一次 -> 自动多段复用 -> 拼接长视频
 
 配置复用:
     所有段共用第一段的提示词/参考图/参数（交互只问一次）。
@@ -68,9 +59,9 @@ FFMPEG = r'C:\Users\GAME\AppData\Local\Microsoft\WinGet\Packages\Gyan.FFmpeg.Sha
 
 GGUF_REF2VA = 'Sulphur-3-Q4_K_M.gguf'   # 段 0：参考图生成
 GGUF_FL2VA = 'Sulphur-3-Q4_K_M.gguf'     # 段 i>0：上一段末帧首帧续接
-CLIP_NAME = 'qwen3-vl-8b-heretic-1.3.0_int8_convrot.safetensors'
-CLIP_TYPE = 'boogu'
-CLIP_PROJ = 'mmh3-8b-ClipProj-v3.1.safetensors'
+CLIP_NAME = 'qwen3-vl-4b-heretic-Q4_K_M.gguf'
+CLIP_TYPE = 'krea2'
+CLIP_PROJ = 'mmh3-4b-ClipProj-v3.1.safetensors'
 VIDEO_VAE = 'minimax_h3_video_vae_int8_convrot.safetensors'
 AUDIO_VAE = 'minimax_h3_audio_vae_fp32.safetensors'
 
@@ -89,11 +80,12 @@ def build_graph(prompt, width, height, length, steps, seed, refs, ref_image_size
     """段 0：ref2va 参考图生成（rell 模板同构）；refs 为已上传图片文件名列表。"""
     n = {'1': {'class_type': 'UnetLoaderGGUF', 'inputs': {'unet_name': GGUF_REF2VA}},
     '1b': {'class_type': 'MiniMaxH3SigmaShift', 'inputs': {'model': ['1', 0], 'shift_video': 12.0, 'shift_audio': 3.0}},
-         '2': {'class_type': 'ClipProjLoader', 'inputs': {'clip_name': CLIP_NAME, 'type': CLIP_TYPE, 'projection': CLIP_PROJ, 'device': 'cuda:0', 'mode': 'dynamic'}},
+         '2': {'class_type': 'CLIPLoaderGGUF', 'inputs': {'clip_name': CLIP_NAME, 'type': CLIP_TYPE}},
+         '2b': {'class_type': 'ClipProjApply', 'inputs': {'clip': ['2', 0], 'projection': CLIP_PROJ}},
          '3': {'class_type': 'VAELoader', 'inputs': {'vae_name': VIDEO_VAE}},
          '4': {'class_type': 'VAELoader', 'inputs': {'vae_name': AUDIO_VAE}},
          '5': {'class_type': 'MiniMaxH3ReferenceToVideo', 'inputs': {
-             'clip': ['2', 0], 'vae': ['3', 0], 'audio_vae': ['4', 0],
+             'clip': ['2b', 0], 'vae': ['3', 0], 'audio_vae': ['4', 0],
              'prompt': prompt, 'width': width, 'height': height, 'length': length,
              'ref_image_size': ref_image_size}},
          '6': {'class_type': 'ForceUnloadBeforeDecode', 'inputs': {'latent': ['5', 1]}},
@@ -119,11 +111,12 @@ def build_fl_graph(prompt, width, height, length, steps, seed, first_frame):
     """段 i>0：fl2va 首帧续接（实测 gen_h3_multisegment 的图）：first_frame=上一段末帧。"""
     n = {'1': {'class_type': 'UnetLoaderGGUF', 'inputs': {'unet_name': GGUF_FL2VA}},
     '1b': {'class_type': 'MiniMaxH3SigmaShift', 'inputs': {'model': ['1', 0], 'shift_video': 12.0, 'shift_audio': 3.0}},
-         '2': {'class_type': 'ClipProjLoader', 'inputs': {'clip_name': CLIP_NAME, 'type': CLIP_TYPE, 'projection': CLIP_PROJ, 'device': 'cuda:0', 'mode': 'dynamic'}},
+         '2': {'class_type': 'CLIPLoaderGGUF', 'inputs': {'clip_name': CLIP_NAME, 'type': CLIP_TYPE}},
+         '2b': {'class_type': 'ClipProjApply', 'inputs': {'clip': ['2', 0], 'projection': CLIP_PROJ}},
          '3': {'class_type': 'VAELoader', 'inputs': {'vae_name': VIDEO_VAE}},
          '4': {'class_type': 'VAELoader', 'inputs': {'vae_name': AUDIO_VAE}},
          '5': {'class_type': 'MiniMaxH3ImageToVideo', 'inputs': {
-             'clip': ['2', 0], 'vae': ['3', 0],
+             'clip': ['2b', 0], 'vae': ['3', 0],
              'prompt': prompt, 'width': width, 'height': height, 'length': length}},
          '6': {'class_type': 'ForceUnloadBeforeDecode', 'inputs': {'latent': ['5', 1]}},
          '7': {'class_type': 'BasicGuider', 'inputs': {'model': ['1b', 0], 'conditioning': ['5', 0]}},

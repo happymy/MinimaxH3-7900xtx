@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
-"""MiniMax H3 参考图生成视频（ref2va）—— 多段参考图生成 + ffmpeg 拼接。【8B 文本编码器版】
+"""【Turbo LoRA 8 步版】 MiniMax H3 参考图生成视频（ref2va）—— 多段参考图生成 + ffmpeg 拼接。【8B 文本编码器版】
 
-与 gen_h3_ref2va.py（4B 版）唯一的差别是文本编码器三件套：
+与 gen_sulphur_ref2va-4b.py（4B 版）唯一的差别是文本编码器三件套：
     qwen3-vl-4b-heretic-Q4_K_M.gguf / krea2 / mmh3-4b-ClipProj-v3.1
  -> qwen3vl_8b_fp8_scaled.safetensors / boogu / mmh3-8b-ClipProj-v3.1
 ref2va 段 0 与 fl2va 段 i>0 两张图共用同一组常量，两张图同步切到 8B。
@@ -20,9 +20,9 @@ ref2va 段 0 与 fl2va 段 i>0 两张图共用同一组常量，两张图同步�
     段间 POST /free 保留，防上一段 8B 权重页残留。
 
 用法:
-    单段: python gen_h3_ref2va.py --prompt "..." --ref "a.png,b.png" [--size 864x480 --duration 5 --steps 20 --seed 123]
-    多段: python gen_h3_ref2va.py --segments 3 --prompt "..." --ref "D:/refs/a.png" [--size 864x480 ...]
-    交互: python gen_h3_ref2va.py        # 段数 -> 配置只问一次 -> 自动多段复用 -> 拼接长视频
+    单段: python gen_sulphur_ref2va-4b.py --prompt "..." --ref "a.png,b.png" [--size 864x480 --duration 5 --steps 20 --seed 123]
+    多段: python gen_sulphur_ref2va-4b.py --segments 3 --prompt "..." --ref "D:/refs/a.png" [--size 864x480 ...]
+    交互: python gen_sulphur_ref2va-4b.py        # 段数 -> 配置只问一次 -> 自动多段复用 -> 拼接长视频
 
 配置复用:
     所有段共用第一段的提示词/参考图/参数（交互只问一次）。
@@ -73,8 +73,10 @@ CLIP_TYPE = 'boogu'
 CLIP_PROJ = 'mmh3-8b-ClipProj-v3.1.safetensors'
 VIDEO_VAE = 'minimax_h3_video_vae_int8_convrot.safetensors'
 AUDIO_VAE = 'minimax_h3_audio_vae_fp32.safetensors'
+LORA_NAME = 'minimax_h3_turbo_v4_step600_ema_pruned-adaln-port.safetensors'
+LORA_STRENGTH = 1.0
 
-STEPS_DEFAULT = 20
+STEPS_DEFAULT = 8
 DEFAULT_SIZE = (864, 480)
 MAX_REFS = 9
 IMG_EXTS = ('.png', '.jpg', '.jpeg', '.webp', '.bmp')
@@ -89,6 +91,7 @@ def build_graph(prompt, width, height, length, steps, seed, refs, ref_image_size
     """段 0：ref2va 参考图生成（rell 模板同构）；refs 为已上传图片文件名列表。"""
     n = {'1': {'class_type': 'UnetLoaderGGUF', 'inputs': {'unet_name': GGUF_REF2VA}},
     '1b': {'class_type': 'MiniMaxH3SigmaShift', 'inputs': {'model': ['1', 0], 'shift_video': 12.0, 'shift_audio': 3.0}},
+    '1c': {'class_type': 'LoraLoaderModelOnly', 'inputs': {'model': ['1b', 0], 'lora_name': LORA_NAME, 'strength_model': LORA_STRENGTH}},
          '2': {'class_type': 'ClipProjLoader', 'inputs': {'clip_name': CLIP_NAME, 'type': CLIP_TYPE, 'projection': CLIP_PROJ, 'device': 'cuda:0', 'mode': 'dynamic'}},
          '3': {'class_type': 'VAELoader', 'inputs': {'vae_name': VIDEO_VAE}},
          '4': {'class_type': 'VAELoader', 'inputs': {'vae_name': AUDIO_VAE}},
@@ -97,8 +100,8 @@ def build_graph(prompt, width, height, length, steps, seed, refs, ref_image_size
              'prompt': prompt, 'width': width, 'height': height, 'length': length,
              'ref_image_size': ref_image_size}},
          '6': {'class_type': 'ForceUnloadBeforeDecode', 'inputs': {'latent': ['5', 1]}},
-         '7': {'class_type': 'BasicGuider', 'inputs': {'model': ['1b', 0], 'conditioning': ['5', 0]}},
-         '8': {'class_type': 'BasicScheduler', 'inputs': {'model': ['1b', 0], 'scheduler': 'simple', 'steps': steps, 'denoise': 1}},
+         '7': {'class_type': 'BasicGuider', 'inputs': {'model': ['1c', 0], 'conditioning': ['5', 0]}},
+         '8': {'class_type': 'BasicScheduler', 'inputs': {'model': ['1c', 0], 'scheduler': 'simple', 'steps': steps, 'denoise': 1}},
          '9': {'class_type': 'KSamplerSelect', 'inputs': {'sampler_name': 'euler'}},
          '10': {'class_type': 'RandomNoise', 'inputs': {'noise_seed': seed}},
          '11': {'class_type': 'SamplerCustomAdvanced', 'inputs': {
@@ -119,6 +122,7 @@ def build_fl_graph(prompt, width, height, length, steps, seed, first_frame):
     """段 i>0：fl2va 首帧续接（实测 gen_h3_multisegment 的图）：first_frame=上一段末帧。"""
     n = {'1': {'class_type': 'UnetLoaderGGUF', 'inputs': {'unet_name': GGUF_FL2VA}},
     '1b': {'class_type': 'MiniMaxH3SigmaShift', 'inputs': {'model': ['1', 0], 'shift_video': 12.0, 'shift_audio': 3.0}},
+    '1c': {'class_type': 'LoraLoaderModelOnly', 'inputs': {'model': ['1b', 0], 'lora_name': LORA_NAME, 'strength_model': LORA_STRENGTH}},
          '2': {'class_type': 'ClipProjLoader', 'inputs': {'clip_name': CLIP_NAME, 'type': CLIP_TYPE, 'projection': CLIP_PROJ, 'device': 'cuda:0', 'mode': 'dynamic'}},
          '3': {'class_type': 'VAELoader', 'inputs': {'vae_name': VIDEO_VAE}},
          '4': {'class_type': 'VAELoader', 'inputs': {'vae_name': AUDIO_VAE}},
@@ -126,8 +130,8 @@ def build_fl_graph(prompt, width, height, length, steps, seed, first_frame):
              'clip': ['2', 0], 'vae': ['3', 0],
              'prompt': prompt, 'width': width, 'height': height, 'length': length}},
          '6': {'class_type': 'ForceUnloadBeforeDecode', 'inputs': {'latent': ['5', 1]}},
-         '7': {'class_type': 'BasicGuider', 'inputs': {'model': ['1b', 0], 'conditioning': ['5', 0]}},
-         '8': {'class_type': 'BasicScheduler', 'inputs': {'model': ['1b', 0], 'scheduler': 'simple', 'steps': steps, 'denoise': 1}},
+         '7': {'class_type': 'BasicGuider', 'inputs': {'model': ['1c', 0], 'conditioning': ['5', 0]}},
+         '8': {'class_type': 'BasicScheduler', 'inputs': {'model': ['1c', 0], 'scheduler': 'simple', 'steps': steps, 'denoise': 1}},
          '9': {'class_type': 'KSamplerSelect', 'inputs': {'sampler_name': 'euler'}},
          '10': {'class_type': 'RandomNoise', 'inputs': {'noise_seed': seed}},
          '11': {'class_type': 'SamplerCustomAdvanced', 'inputs': {

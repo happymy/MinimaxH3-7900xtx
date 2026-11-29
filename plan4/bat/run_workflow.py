@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """提交 API_workflows 的任意图（t2v / i2v / flf2v / ref2v）。
 
-复用 gen_sulphur 的 submit/wait/download/concat，不重复实现。
+复用 gen_sulphur_multisegment-4b 的 submit/wait/download/concat，不重复实现。
 
     python run_workflow.py t2v --prompt-file prompt.txt --out out.mp4
     python run_workflow.py i2v --image ref.png --prompt-file prompt.txt
@@ -13,10 +13,11 @@ import json
 import os
 import sys
 import tempfile
+import importlib
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, HERE)
-import gen_sulphur as gs
+sys.path.insert(0, os.path.join(HERE, "multisegment"))
+gs = importlib.import_module("gen_sulphur_multisegment-4b")
 
 ROOT = os.path.dirname(HERE)
 WF_DIR = os.path.join(ROOT, "API_workflows")

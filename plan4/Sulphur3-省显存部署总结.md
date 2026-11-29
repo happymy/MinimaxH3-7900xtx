@@ -96,7 +96,7 @@ ClipProj v3.1 基准（297 次语音 + 405 次图像渲染）中 4B 与 8B 归�
 已改为 `getattr(tr, "preprocess_embed", None)`，缺失时跳过视频块 patch。
 `shortcut: 4B 纯 T2V 不产生 image embed；I2V/R2V 需换 8B (boogu) 编码器`。
 
-## 6. 脚本改动（`bat\gen_sulphur.py`）
+## 6. 脚本改动（`bat\gen_sulphur_multisegment-4b.py`）
 
 从 `plan\bat\multisegment\gen_h3_multisegment.py` 复制，只改 3 处，其余逻辑（分段、
 首帧续接、seed、`/free`）原样保留：
@@ -179,7 +179,7 @@ plan1 在 11.42 GB DiT 上跑通 480P/124 帧/20 步（370.6 s），Sulphur Q4_K
 | `tools/apply_s3_params.py` | 套 S3 官方采样参数（SigmaShift + Euler），幂等 |
 | `bat/prompt_s3.json` | S3 官方结构化 JSON 提示词（推荐） |
 | `bat/run_workflow.py` | 通用提交器，读任一 API 图，支持 12 种组合 |
-| `bat/gen_sulphur.py` | 多段生成（首测脚本，4B 档） |
+| `bat/gen_sulphur_multisegment-4b.py` | 多段生成（首测脚本，4B 档） |
 | `bat/gen_h3_{multisegment,ref2va,scenes,scenes_ref}-8b*.py` | 8 个 8B / 8B-heretic 脚本 |
 | `bat/gen_extract_frames.py` / `gen_h3_qc_frames.py` / `free_vram.py` | 从 plan1 复制，ffmpeg 路径已修 9.1 |
 
@@ -242,7 +242,7 @@ RunComfy 实操细节：`temporal` 写画面动作的顺序，`audio_context` �
 
 **Dynamic Prompts 坑**：ComfyUI 前端的 Dynamic Prompts 会把 JSON 的 `{}` 当成提示词语法**剥掉**——
 在 UI 里直接粘贴 JSON 会损坏提示词；要原样保留必须走 API 提交，把 JSON 作为 text 字符串传给节点。
-plan4 的 `run_workflow.py` / `gen_sulphur.py` 都是 `POST /prompt`，路径正确；
+plan4 的 `run_workflow.py` / `gen_sulphur_multisegment-4b.py` 都是 `POST /prompt`，路径正确；
 但若用 UI 工作流手贴 JSON，花括号会被吃掉。
 
 社区没有公开的 S3 prompt enhancer 工具——官方 note 的「written by its prompt enhancer」

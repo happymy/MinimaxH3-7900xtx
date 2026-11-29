@@ -136,7 +136,7 @@ RunComfy 文档明确警告：
 也就是说：**在 Desktop 界面里直接粘贴 JSON 提示词，`{}` 可能被前端当语法剥掉**，
 提交给后端的已经是损坏的文本。正确做法是走 API，把 JSON 作为字符串原样 POST：
 
-- 本机 `plan4/bat/run_workflow.py` 和 `gen_sulphur.py` 都走 `POST /prompt`，路径正确。
+- 本机 `plan4/bat/run_workflow.py` 和 `gen_sulphur_multisegment-4b.py` 都走 `POST /prompt`，路径正确。
 - 提示词文件 `plan4/bat/prompt_s3.json` 就是原样读入的 text 字符串。
 - 若要改用 UI 工作流手填，必须确认前端 Dynamic Prompts 关闭，否则先 API 验证。
 
@@ -170,7 +170,7 @@ plan4 的 24 条 API/UI 工作流（含 Turbo 8 步档）与全部生成脚本�
 ## 9. 本机 plan4 的做法
 
 - 提示词：`plan4/bat/prompt_s3.json`，按 §2 schema 手写（把原 H3 三段式内容转写）。
-- 提交：一律走 `run_workflow.py` / `gen_sulphur.py` 的 `POST /prompt`，绕开 Dynamic Prompts。
+- 提交：一律走 `run_workflow.py` / `gen_sulphur_multisegment-4b.py` 的 `POST /prompt`，绕开 Dynamic Prompts。
 - 原 H3 三段式 `prompt.txt` 保留作对照，不删。
 - `h3-prompt-writing` skill 只用于 H3 那条线，不用于 Sulphur。
 

@@ -1,68 +1,63 @@
 # -*- coding: utf-8 -*-
-"""MiniMax H3 分镜多段视频生成（多图 + 视频参考 + 每段独立提示词/时长）—— 通过 ComfyUI API。【8B 文本编码器版】
+"""【Turbo LoRA 8 步版】 MiniMax H3 分镜多段视频生成（每段独立提示词/时长 + 首帧续接拼接）—— 通过 ComfyUI API。【8B 文本编码器版】
 
-与 gen_h3_scenes_ref.py（4B 版）唯一的差别是文本编码器三件套：
+与 gen_h3_scenes.py（4B 版）唯一的差别是文本编码器三件套：
     qwen3-vl-4b-heretic-Q4_K_M.gguf / krea2 / mmh3-4b-ClipProj-v3.1
  -> qwen3vl_8b_fp8_scaled.safetensors / boogu / mmh3-8b-ClipProj-v3.1
-段 0 的 ref2va 图与段 i>0 的 fl2va 图共用同一组常量，两张图同步切到 8B。
 分镜切块、每段时长、超长镜头自动拆分、拼接逻辑全部一致，便于单变量对照。
 
-显存:
-    8B 编码期峰值约 11-12 GB（4B 约 3.6 GB）。8B 与 DiT 不能同时驻留，
-    所以图中两个 ForceUnloadBeforeDecode 节点是必需而非优化：
-      节点 6  在 latent 输出与 SamplerCustomAdvanced 之间 -> 采样前卸 8B
-      节点 12 在 SamplerCustomAdvanced 与解码之间         -> 解码前卸 DiT
-    段间 POST /free 保留，防上一段 8B 权重页残留。
+显存（8B 版唯一需要额外留意的地方）:
+    8B 编码期峰值约 11-12 GB，4B 约 3.6 GB。8B 与 DiT 绝不能同时驻留，
+    所以图中两个 ForceUnloadBeforeDecode 节点不是优化而是必需：
+      节点 6  夹在 latent 输出与 SamplerCustomAdvanced 之间 -> 采样前卸 8B
+      节点 12 夹在 SamplerCustomAdvanced 与 VAEDecode/VAEDecodeAudio 之间 -> 解码前卸 DiT
+    段与段之间的 POST /free 同样保留，防止上一段的 8B 权重页残留。
     24 GB 卡上不要同时开浏览器/其他 GPU 程序。
 
-与 gen_h3_scenes.py 的关系:
-    scenes      = 纯文本提示词，段 0 走 t2v；
-    scenes_ref  = 段 0 走 ref2va，支持多参考图（<Picture i>）与参考视频（<Video k>），
-                  段 i>0 仍切 fl2va 用上一段末帧首帧续接，拼接后像一次生成的长视频。
+与 gen_h3_multisegment.py 的关系:
+    multisegment = 所有段共用一条提示词、统一时长；
+    本脚本 scenes  = 每段可给不同提示词与不同时长（如 10s 戴手套 / 4s 按压 / 4s 抚额），
+    段间仍用「上一段末帧 -> first_frame」续接，拼接后像一次生成的长视频。
 
 用法:
-    python gen_h3_scenes_ref-8b.py --prompt-file 分镜.txt --ref-dir 参考图目录 [--ref-video 视频.mp4 ...]
-    python gen_h3_scenes_ref-8b.py        # 交互式
-
-参考素材:
-    --ref-dir   目录内所有图片按文件名排序，作为 <Picture 1..N>（最多 9 张，节点上限）
-    --ref-image 单张图片，可重复（与 --ref-dir 合并）
-    --ref-video 参考视频，可重复（最多 3 个）；带音轨时自动作为 <Audio> 一起给模型
-    提示词里按 <Picture 1> / <Video 1> 顺序引用，标签序号按「先图后视频」。
-
-节点引用顺序（ComfyUI MiniMaxH3ReferenceToVideo 固定）:
-    images -> videos(各自音轨先于该 <Video k>) -> 独立 audio，序号各自 1-based。
+    python gen_sulphur_scenes-8b-turbo.py --prompt-file 分镜.txt [--duration 10,4,4] [--size 864x480 --steps 20 --seed 123]
+    python gen_sulphur_scenes-8b-turbo.py        # 交互式（prompt.txt 或粘贴，支持 ###/=== 切块，回车用默认）
 
 分镜文件格式（UTF-8 或 GBK 均可）:
     以「### 或 === 开头」的行作为段分隔（该行本身不参与提示词），每块 = 一条提示词；
     以 # 开头的行视为注释整行忽略；块数 = 段数。
-    段 0 的块用 ref2va（可用 <Picture>/<Video> 标签）；段 i>0 的块用 fl2va（纯文本描述）。
-    同一套参考素材用于段 0；段 i>0 由 first_frame 保证画面延续。
+    每个提示词块内部建议按 H3 三字段写：
+        integrated_multimodal_description: ...
+        overall_soundscape: ...
+        non_diegetic_music: ...
 
 每段时长:
-    --duration 支持逗号分隔逐段指定，如 10,4,4；单个数字/缺省 → 所有段统一 5s。
+    --duration 支持逗号分隔逐段指定，如 10,4,4 → 段0=10s 段1=4s 段2=4s；
+    单个数字/缺省 → 所有段统一（默认 5s）。块数多于时长数时补齐末值。
 
 超长镜头自动拆分（硬件单段上限）:
     显存决定一次只能出 N 秒。--max-duration（默认 5s，0=不限制）是这个上限。
     某段时长超过上限时自动拆成 ceil(时长/上限) 个等长「生成单元」，彼此首帧续接接力，
-    拼接后仍是一个连续镜头。只有第 1 个单元用参考图（ref2va），其余走 fl2va。
+    拼接后仍是一个连续镜头。所以 --duration 10,4,4 在上限 5s 下实际生成 4 个单元：
+        镜头1 第1/2段 5.0s | 镜头1 第2/2段 5.0s | 镜头2 4.0s | 镜头3 4.0s
     未超过上限的段不拆，行为与之前完全一致。
+
     注意：同一镜头的多个拆分单元共用同一条提示词，靠首帧续接保证画面连续。
     所以一「块」最好只写一个能保持住的动作（幂等），
     递进/过程性动作（手指滑到发际、掏出手机、镜头先拉后推）会被每段重演一遍。
     稳妥做法：一块一个动作，需要 10 秒就写两块各 5 秒，别依赖自动拆分。
 
-拼接方式（同实测 multisegment / scenes）:
-    段 0 走 ref2va（参考图/视频）；段 i>0 用上一段视频最后一帧作为 first_frame 续接（fl2va）。
+拼接方式（同实测 multisegment）:
+    段 0 走 t2v（无首帧）；段 i>0 用上一段视频最后一帧作为 first_frame 续接（fl2va）。
     每段完成后下载 mp4 -> ffmpeg 提取末帧 -> 上传 ComfyUI input/ -> 下一段 LoadImage。
-    全部段完成后 ffmpeg 按顺序 concat（后续段 trim 掉与上一段重复的首帧）。
-    全部段共用同一种子，保证风格稳定。
+    全部段完成后 ffmpeg 按顺序 concat（后续段 trim 掉与上段重复的首帧）。
+    全部段共用同一种子，保证风格稳定（同实测脚本）。
 
 与既有优化保持一致:
     - 每段提交前 POST /free 卸载模型释放 VRAM（实测 3 连跑全过）
     - 图中带 ForceUnloadBeforeDecode 节点（采样后先卸载再解码）
 """
-import json, urllib.request, urllib.error, urllib.parse, time, sys, argparse, os, subprocess, tempfile, random, math
+import json, urllib.request, urllib.error, urllib.parse, urllib.response, time, sys, argparse, os, subprocess, tempfile, random, math
 
 API = 'http://127.0.0.1:8188'
 # 本地 API 直连：系统代理 127.0.0.1:26561 不放行 loopback 会回 404；
@@ -70,21 +65,19 @@ API = 'http://127.0.0.1:8188'
 OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 FFMPEG = r'C:\Users\GAME\AppData\Local\Microsoft\WinGet\Packages\Gyan.FFmpeg.Shared_Microsoft.Winget.Source_8wekyb3d8bbwe\ffmpeg-9.0.2-full_build-shared\bin\ffmpeg.exe'
 
-# 模型文件：段 0 用 ref2va unet，段 i>0 切 fl2va unet（与 scenes 一致的续接 unet）
-GGUF_REF2VA = 'Sulphur-3-Q4_K_M.gguf'
-GGUF_FL2VA = 'Sulphur-3-Q4_K_M.gguf'
+# 模型文件（与 molbal_workflows/test 里 t2v/i2v 模板一致，首帧续接用 fl2va unet）
+GGUF_UNET = 'Sulphur-3-Q4_K_M.gguf'
 CLIP_NAME = 'qwen3vl_8b_int8_convrot.safetensors'
 CLIP_TYPE = 'boogu'
 CLIP_PROJ = 'mmh3-8b-ClipProj-v3.1.safetensors'
 VIDEO_VAE = 'minimax_h3_video_vae_int8_convrot.safetensors'
 AUDIO_VAE = 'minimax_h3_audio_vae_fp32.safetensors'
+LORA_NAME = 'minimax_h3_turbo_v4_step600_ema_pruned-adaln-port.safetensors'
+LORA_STRENGTH = 1.0
 
-STEPS_DEFAULT = 20
-DEFAULT_SIZE = (864, 480)   # 480P 16:9
-MAX_REFS = 9                # ref_image_N 节点上限 0..8
-MAX_REF_VIDEOS = 3          # ref_video_N 节点上限 0..2
-IMG_EXTS = ('.png', '.jpg', '.jpeg', '.webp', '.bmp')
-VID_EXTS = ('.mp4', '.mov', '.webm', '.mkv', '.avi')
+SEED_DEFAULT = None          # 未指定 seed 时随机生成
+STEPS_DEFAULT = 8
+DEFAULT_SIZE = (864, 480)   # 480P 16:9，H3 标注 0.4MP 档
 
 
 def frames_for(duration):
@@ -92,20 +85,20 @@ def frames_for(duration):
     return base + (5 - base % 17) % 17
 
 
-def build_ref_graph(prompt, width, height, length, steps, seed, refs, ref_videos, ref_image_size='match'):
-    """段 0：ref2va 参考图/视频生成。refs 为已上传图名，ref_videos 为 (图名/音轨已并入) 的已上传视频名列表。"""
-    n = {'1': {'class_type': 'UnetLoaderGGUF', 'inputs': {'unet_name': GGUF_REF2VA}},
+def build_graph(prompt, width, height, length, steps, seed, first_frame=None):
+    """构造与 minimax_h3_t2v-gguf 模板同构的 API 图；i>0 时接 LoadImage -> first_frame。"""
+    n = {'1': {'class_type': 'UnetLoaderGGUF', 'inputs': {'unet_name': GGUF_UNET}},
     '1b': {'class_type': 'MiniMaxH3SigmaShift', 'inputs': {'model': ['1', 0], 'shift_video': 12.0, 'shift_audio': 3.0}},
+    '1c': {'class_type': 'LoraLoaderModelOnly', 'inputs': {'model': ['1b', 0], 'lora_name': LORA_NAME, 'strength_model': LORA_STRENGTH}},
          '2': {'class_type': 'ClipProjLoader', 'inputs': {'clip_name': CLIP_NAME, 'type': CLIP_TYPE, 'projection': CLIP_PROJ, 'device': 'cuda:0', 'mode': 'dynamic'}},
          '3': {'class_type': 'VAELoader', 'inputs': {'vae_name': VIDEO_VAE}},
          '4': {'class_type': 'VAELoader', 'inputs': {'vae_name': AUDIO_VAE}},
-         '5': {'class_type': 'MiniMaxH3ReferenceToVideo', 'inputs': {
-             'clip': ['2', 0], 'vae': ['3', 0], 'audio_vae': ['4', 0],
-             'prompt': prompt, 'width': width, 'height': height, 'length': length,
-             'ref_image_size': ref_image_size}},
+         '5': {'class_type': 'MiniMaxH3ImageToVideo', 'inputs': {
+             'clip': ['2', 0], 'vae': ['3', 0],
+             'prompt': prompt, 'width': width, 'height': height, 'length': length}},
          '6': {'class_type': 'ForceUnloadBeforeDecode', 'inputs': {'latent': ['5', 1]}},
-         '7': {'class_type': 'BasicGuider', 'inputs': {'model': ['1b', 0], 'conditioning': ['5', 0]}},
-         '8': {'class_type': 'BasicScheduler', 'inputs': {'model': ['1b', 0], 'scheduler': 'simple', 'steps': steps, 'denoise': 1}},
+         '7': {'class_type': 'BasicGuider', 'inputs': {'model': ['1c', 0], 'conditioning': ['5', 0]}},
+         '8': {'class_type': 'BasicScheduler', 'inputs': {'model': ['1c', 0], 'scheduler': 'simple', 'steps': steps, 'denoise': 1}},
          '9': {'class_type': 'KSamplerSelect', 'inputs': {'sampler_name': 'euler'}},
          '10': {'class_type': 'RandomNoise', 'inputs': {'noise_seed': seed}},
          '11': {'class_type': 'SamplerCustomAdvanced', 'inputs': {
@@ -115,49 +108,14 @@ def build_ref_graph(prompt, width, height, length, steps, seed, refs, ref_videos
          '14': {'class_type': 'VAEDecodeAudio', 'inputs': {'samples': ['12', 0], 'vae': ['4', 0]}},
          '15': {'class_type': 'CreateVideo', 'inputs': {'images': ['13', 0], 'fps': 24, 'audio': ['14', 0], 'bit_depth': 8}},
          '16': {'class_type': 'SaveVideo', 'inputs': {'video': ['15', 0], 'filename_prefix': 'video/MiniMax_H3', 'format': 'auto'}}}
-    nid = 17
-    for i, name in enumerate(refs):
-        n[str(nid)] = {'class_type': 'LoadImage', 'inputs': {'image': name}}
-        n['5']['inputs']['ref_images.ref_image_%d' % i] = [str(nid), 0]
-        nid += 1
-    for k, vname in enumerate(ref_videos):
-        lv = str(nid); n[lv] = {'class_type': 'LoadVideo', 'inputs': {'file': vname}}
-        nid += 1
-        gv = str(nid); n[gv] = {'class_type': 'GetVideoComponents', 'inputs': {'video': [lv, 0]}}
-        nid += 1
-        n['5']['inputs']['ref_videos.ref_video_%d' % k] = [gv, 0]        # images 帧
-        n['5']['inputs']['ref_videos.ref_video_audio_%d' % k] = [gv, 1]   # 音轨
-    return n
-
-
-def build_fl_graph(prompt, width, height, length, steps, seed, first_frame):
-    """段 i>0：fl2va 以上段末帧首帧续接（实测 multisegment / scenes 方式）。"""
-    n = {'1': {'class_type': 'UnetLoaderGGUF', 'inputs': {'unet_name': GGUF_FL2VA}},
-    '1b': {'class_type': 'MiniMaxH3SigmaShift', 'inputs': {'model': ['1', 0], 'shift_video': 12.0, 'shift_audio': 3.0}},
-         '2': {'class_type': 'ClipProjLoader', 'inputs': {'clip_name': CLIP_NAME, 'type': CLIP_TYPE, 'projection': CLIP_PROJ, 'device': 'cuda:0', 'mode': 'dynamic'}},
-         '3': {'class_type': 'VAELoader', 'inputs': {'vae_name': VIDEO_VAE}},
-         '4': {'class_type': 'VAELoader', 'inputs': {'vae_name': AUDIO_VAE}},
-         '5': {'class_type': 'MiniMaxH3ImageToVideo', 'inputs': {
-             'clip': ['2', 0], 'vae': ['3', 0],
-             'prompt': prompt, 'width': width, 'height': height, 'length': length}},
-         '6': {'class_type': 'ForceUnloadBeforeDecode', 'inputs': {'latent': ['5', 1]}},
-         '7': {'class_type': 'BasicGuider', 'inputs': {'model': ['1b', 0], 'conditioning': ['5', 0]}},
-         '8': {'class_type': 'BasicScheduler', 'inputs': {'model': ['1b', 0], 'scheduler': 'simple', 'steps': steps, 'denoise': 1}},
-         '9': {'class_type': 'KSamplerSelect', 'inputs': {'sampler_name': 'euler'}},
-         '10': {'class_type': 'RandomNoise', 'inputs': {'noise_seed': seed}},
-         '11': {'class_type': 'SamplerCustomAdvanced', 'inputs': {
-             'noise': ['10', 0], 'guider': ['7', 0], 'sampler': ['9', 0], 'sigmas': ['8', 0], 'latent_image': ['6', 0]}},
-         '12': {'class_type': 'ForceUnloadBeforeDecode', 'inputs': {'latent': ['11', 0]}},
-         '13': {'class_type': 'VAEDecode', 'inputs': {'samples': ['12', 0], 'vae': ['3', 0]}},
-         '14': {'class_type': 'VAEDecodeAudio', 'inputs': {'samples': ['12', 0], 'vae': ['4', 0]}},
-         '15': {'class_type': 'CreateVideo', 'inputs': {'images': ['13', 0], 'fps': 24, 'audio': ['14', 0], 'bit_depth': 8}},
-         '16': {'class_type': 'SaveVideo', 'inputs': {'video': ['15', 0], 'filename_prefix': 'video/MiniMax_H3', 'format': 'auto'}},
-         '17': {'class_type': 'LoadImage', 'inputs': {'image': first_frame}}}
-    n['5']['inputs']['first_frame'] = ['17', 0]
+    if first_frame is not None:
+        n['17'] = {'class_type': 'LoadImage', 'inputs': {'image': first_frame}}
+        n['5']['inputs']['first_frame'] = ['17', 0]
     return n
 
 
 def free_vram():
+    """POST /free：卸载模型并释放 DynamicVRAM 残留物理页（同 gen_video.py）。"""
     req = urllib.request.Request(API + '/free',
                                  data=json.dumps({'unload_models': True, 'free_memory': True}).encode('utf-8'),
                                  headers={'Content-Type': 'application/json'}, method='POST')
@@ -204,6 +162,7 @@ def wait(pid, timeout=3600, interval=5, cur=1, total=1):
     raise RuntimeError('timeout')
 
 
+def find_mp4(outputs): return find_video_file(outputs, '.mp4')
 def find_video_file(outputs, suffix):
     for outs in outputs.values():
         if not isinstance(outs, dict):
@@ -222,31 +181,37 @@ def download(url, dest):
 
 
 def extract_last_frame(video_path, png_path):
+    """ffmpeg 取视频最后一帧存 PNG。"""
     subprocess.run([FFMPEG, '-y', '-sseof', '-0.1', '-i', video_path, '-frames:v', '1', png_path],
                    check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     print('  last frame ->', png_path)
 
 
-def upload_file(local_path, prefix=''):
-    """POST /upload/image 上传到 ComfyUI input/（不限图片类型，视频也走这里），返回可用的文件名。"""
-    import mimetypes, uuid
-    name = (prefix + '_' if prefix else '') + os.path.basename(local_path)
-    ctype = mimetypes.guess_type(name)[0] or 'application/octet-stream'
-    with open(local_path, 'rb') as f:
+def upload_image(png_path):
+    """POST /upload/image 上传到 ComfyUI input/，返回可用做 LoadImage widgets 的文件名。"""
+    import mimetypes
+    ctype = mimetypes.guess_type(png_path)[0] or 'image/png'
+    with open(png_path, 'rb') as f:
         data = f.read()
-    boundary = '----oc' + uuid.uuid4().hex
-    body = (f'--{boundary}\r\nContent-Disposition: form-data; name="image"; filename="{name}"\r\n'
+    boundary = '----oc' + uuid4hex()
+    body = (f'--{boundary}\r\nContent-Disposition: form-data; name="image"; filename="{os.path.basename(png_path)}"\r\n'
             f'Content-Type: {ctype}\r\n\r\n').encode('utf-8') + data + f'\r\n--{boundary}--\r\n'.encode('utf-8')
     req = urllib.request.Request(API + '/upload/image', data=body,
                                  headers={'Content-Type': f'multipart/form-data; boundary={boundary}'})
-    r = json.loads(OPENER.open(req, timeout=120).read())
-    return r['name'] if not r.get('subfolder') else r['subfolder'] + '/' + r['name']
+    r = json.loads(OPENER.open(req, timeout=30).read())
+    name = r['name'] if not r.get('subfolder') else r['subfolder'] + '/' + r['name']
+    return name
+
+
+def uuid4hex():
+    import uuid
+    return uuid.uuid4().hex
 
 
 def concat_segments(workdir, out_path):
-    import re
-    segs = sorted((f for f in os.listdir(workdir) if re.fullmatch(r'seg\d+\.mp4', f)),
-                  key=lambda s: int(re.search(r'\d+', s).group(0)))
+    """ffmpeg 顺序拼接各段 mp4（i>0 段 trim 掉与上段共享的重复首帧）。"""
+    segs = sorted(f for f in os.listdir(workdir) if f.startswith('seg') and f.endswith('.mp4'))
+    segs = sorted(segs, key=lambda s: int(re_digits(s)))
     inputs, flt, maps = [], [], []
     for i, s in enumerate(segs):
         inputs += ['-i', os.path.join(workdir, s)]
@@ -264,6 +229,11 @@ def concat_segments(workdir, out_path):
     print('concat ->', out_path)
 
 
+def re_digits(s):
+    import re as _re
+    return _re.search(r'\d+', s).group(0)
+
+
 def ask(msg, default, cast):
     raw = input(msg).strip()
     if not raw:
@@ -275,7 +245,7 @@ def ask(msg, default, cast):
         return default
 
 
-def read_text_file(path):
+def read_prompt_file(path):
     for enc in ('utf-8-sig', 'utf-8', 'gbk'):
         try:
             with open(path, 'r', encoding=enc) as f:
@@ -305,6 +275,7 @@ def split_prompt_blocks(text):
 
 
 def parse_durations(raw, n_shot):
+    """'10,4,4' -> [10.0,4.0,4.0]；单个数字/空 -> 全部统一 5s；短则补齐末值。"""
     if raw is None:
         return [5.0] * n_shot
     parts = [p.strip() for p in str(raw).split(',') if p.strip()]
@@ -323,7 +294,7 @@ def plan_units(prompts, durations, max_seg):
 
     镜头时长 <= max_seg 的不拆（行为不变）；超过的拆成 ceil(d/max_seg) 个等长单元，
     单元之间靠「上一单元末帧 -> 下一单元 first_frame」接力，拼接后仍是一个连续镜头。
-    只有第 1 个单元走 ref2va（带参考图），其余单元走 fl2va 首帧续接。
+    同一镜头的各单元共用同一条提示词。
 
     返回 [(提示词, 单元时长, 显示标签)]。
     """
@@ -336,53 +307,10 @@ def plan_units(prompts, durations, max_seg):
     return units
 
 
-def collect_images(paths):
-    out = []
-    for p in paths or []:
-        p = p.strip()
-        if not p:
-            continue
-        if os.path.isdir(p):
-            out += sorted(os.path.join(p, f) for f in os.listdir(p) if f.lower().endswith(IMG_EXTS))
-        elif os.path.isfile(p):
-            out.append(p)
-        else:
-            print('  WARN: 找不到参考图: %s' % p)
-    return out
-
-
-def collect_videos(paths):
-    out = []
-    for p in paths or []:
-        p = p.strip()
-        if not p:
-            continue
-        if os.path.isdir(p):
-            out += sorted(os.path.join(p, f) for f in os.listdir(p) if f.lower().endswith(VID_EXTS))
-        elif os.path.isfile(p):
-            out.append(p)
-        else:
-            print('  WARN: 找不到参考视频: %s' % p)
-    return out
-
-
-def ask_refs():
-    print('参考图（可多张，逗号分隔；留空跳过；也可只给目录）:')
-    raw = input('  路径: ').strip()
-    imgs = collect_images([x for x in raw.replace('，', ',').split(',')]) if raw else []
-    for j, p in enumerate(imgs):
-        print('  <Picture %d> = %s' % (j + 1, os.path.basename(p)))
-    vraw = input('参考视频（可多个，逗号分隔；留空跳过）: ').strip()
-    vids = collect_videos([x for x in vraw.replace('，', ',').split(',')]) if vraw else []
-    for k, p in enumerate(vids):
-        print('  <Video %d> = %s' % (k + 1, os.path.basename(p)))
-    return imgs, vids
-
-
 def ask_prompt():
     txt = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'prompt_s3.json')
     if os.path.exists(txt):
-        p = read_text_file(txt)
+        p = read_prompt_file(txt)
         print('发现 prompt_s3.json，内容如下：')
         print('----------------------------------------')
         print(p)
@@ -411,29 +339,24 @@ def ask_size():
 
 
 def main():
-    ap = argparse.ArgumentParser(description='MiniMax H3 分镜多段（多图+视频参考，段0 ref2va，段i>0 fl2va 首帧续接拼接）')
-    ap.add_argument('--prompt-file', help='分镜提示词文件：###/=== 行切块，每块一段（UTF-8/GBK 自动识别）')
-    ap.add_argument('--ref-dir', action='append', help='参考图目录（可重复），目录内图片按名排序为 <Picture i>')
-    ap.add_argument('--ref-image', action='append', help='单张参考图（可重复）')
-    ap.add_argument('--ref-video', action='append', help='参考视频（可重复，最多 3）')
-    ap.add_argument('--ref-image-size', default='match', choices=('match', 'max'), help='参考图尺寸策略，默认 match')
+    ap = argparse.ArgumentParser(description='MiniMax H3 分镜多段视频（每段独立提示词/时长 + 首帧续接拼接）')
+    ap.add_argument('--prompt-file', help='分镜提示词文件：###/=== 行切块，每块一条（UTF-8/GBK 自动识别）')
     ap.add_argument('--segments', type=int, default=0, help='镜头数（默认=提示词块数）')
     ap.add_argument('--size', help='宽x高，默认 864x480')
-    ap.add_argument('--duration', default=None, help='每段时长（秒），逗号分隔如 10,4,4；默认 5 全段统一')
+    ap.add_argument('--duration', default=None, help='每段时长（秒），逗号分隔逐段指定如 10,4,4；默认 5 全段统一')
     ap.add_argument('--max-duration', type=float, default=5.0,
                     help='硬件单段上限（秒，默认 5）。某段超过就自动拆成多个等长单元首帧续接；0=不限制。'
                          '拆分出的单元共用同一条提示词，所以动作要幂等')
     ap.add_argument('--steps', type=int, default=STEPS_DEFAULT)
     ap.add_argument('--seed', type=int, default=None, help='种子（默认随机，回车/不带则随机）')
-    ap.add_argument('--out', default=None, help='输出文件（默认 h3_scenes_ref_<seed>.mp4，已存在自动加 _1/_2）')
+    ap.add_argument('--out', default=None, help='输出文件（默认 h3_scenes_<seed>.mp4，已存在自动加 _1/_2）')
     a = ap.parse_args()
 
     interactive = not a.prompt_file
     if interactive:
         prompts = []
         while not prompts:
-            prompts = split_prompt_blocks(ask_prompt())
-        imgs, vids = ask_refs()
+            prompts = split_prompt_blocks(ask_prompt())   # 交互粘贴同样支持 ###/=== 切块
         w0, h0 = ask_size()
         a.max_duration = ask('单段生成上限（秒，硬件一次能出的最长时长）[%g]: ' % a.max_duration,
                              a.max_duration, float)
@@ -443,9 +366,7 @@ def main():
         a.seed = ask('种子（回车=随机）: ', random.randint(0, 2**63), int)
         size = (w0, h0)
     else:
-        prompts = split_prompt_blocks(read_text_file(a.prompt_file))
-        imgs = collect_images(list(a.ref_dir or []) + list(a.ref_image or []))
-        vids = collect_videos(a.ref_video)
+        prompts = split_prompt_blocks(read_prompt_file(a.prompt_file))
         if a.size:
             try:
                 w, h = a.size.lower().split('x')
@@ -456,15 +377,11 @@ def main():
         else:
             size = DEFAULT_SIZE
         durations = parse_durations(a.duration, len(prompts))
-        for j, p in enumerate(imgs):
-            print('  <Picture %d> = %s' % (j + 1, os.path.basename(p)))
-        for k, p in enumerate(vids):
-            print('  <Video %d> = %s' % (k + 1, os.path.basename(p)))
 
     if a.seed is None:
         a.seed = random.randint(0, 2**63)
     if a.out is None:
-        a.out = 'h3_scenes_ref_%d.mp4' % a.seed
+        a.out = 'h3_scenes_%d.mp4' % a.seed
 
     n_shot = a.segments or len(prompts)
     if len(prompts) == 1:
@@ -474,32 +391,15 @@ def main():
     prompts = prompts[:n_shot]
     durations = parse_durations(','.join(str(d) for d in durations), n_shot)
 
-    if len(imgs) > MAX_REFS:
-        print('  WARN: 参考图 %d 张 > 节点上限 %d，只用前 %d 张' % (len(imgs), MAX_REFS, MAX_REFS))
-        imgs = imgs[:MAX_REFS]
-    if len(vids) > MAX_REF_VIDEOS:
-        print('  WARN: 参考视频 %d 个 > 节点上限 %d，只用前 %d 个' % (len(vids), MAX_REF_VIDEOS, MAX_REF_VIDEOS))
-        vids = vids[:MAX_REF_VIDEOS]
-
     units = plan_units(prompts, durations, a.max_duration)
     print('>>> %d 个镜头 %s 秒（单段上限 %s）-> %d 个生成单元'
           % (len(prompts), ','.join(str(round(d, 1)) for d in durations),
              ('%gs' % a.max_duration) if a.max_duration else '不限', len(units)))
     print('    ' + ' | '.join('%s %.1fs' % (lb, d) for _, d, lb in units))
-    print('    总时长 %.1fs (%dx%d, %d 步, seed=%d, 参考图 %d 张/视频 %d 个, ref_image_size=%s)'
-          % (sum(durations), size[0], size[1], a.steps, a.seed, len(imgs), len(vids), a.ref_image_size))
+    print('    总时长 %.1fs (%dx%d, %d 步, seed=%d)'
+          % (sum(durations), size[0], size[1], a.steps, a.seed))
 
-    # 参考素材只需上传一次（段 0 用；段 i>0 走 first_frame 不再需要）
-    uploaded_imgs = []
-    for j, p in enumerate(imgs):
-        print('上传参考图 [%d/%d]: %s' % (j + 1, len(imgs), os.path.basename(p)))
-        uploaded_imgs.append(upload_file(p, prefix='h3ref%02d_seed%d' % (j, a.seed)))
-    uploaded_vids = []
-    for k, p in enumerate(vids):
-        print('上传参考视频 [%d/%d]: %s' % (k + 1, len(vids), os.path.basename(p)))
-        uploaded_vids.append(upload_file(p, prefix='h3refvid%d_seed%d' % (k, a.seed)))
-
-    workdir = tempfile.mkdtemp(prefix='h3_scenes_ref_')
+    workdir = tempfile.mkdtemp(prefix='h3_scenes_')
     output_dir = os.path.dirname(os.path.abspath(a.out)) or '.'
     out_path = a.out if os.path.isabs(a.out) else os.path.join(output_dir, a.out)
     stem, ext = os.path.splitext(out_path)
@@ -507,6 +407,7 @@ def main():
     while os.path.exists(out_path):
         out_path = '%s_%d%s' % (stem, n, ext)
         n += 1
+    seg_videos = []
 
     n_units = len(units)
     prev_frame = None
@@ -514,13 +415,9 @@ def main():
         length = frames_for(ud)
         print('\n=== %s (%d/%d, %.2fs, length=%d 帧, %s): %s'
               % (label, i + 1, n_units, ud, length,
-                 'ref2va 参考生成' if i == 0 else 'fl2va 首帧续接', up[:60]))
+                 't2va 起始段' if prev_frame is None else 'fl2va 首帧续接', up[:60]))
         free_vram()
-        if i == 0:
-            graph = build_ref_graph(up, size[0], size[1], length, a.steps, a.seed,
-                                    uploaded_imgs, uploaded_vids, a.ref_image_size)
-        else:
-            graph = build_fl_graph(up, size[0], size[1], length, a.steps, a.seed, prev_frame)
+        graph = build_graph(up, size[0], size[1], length, a.steps, a.seed, first_frame=prev_frame)
         pid = submit(graph)
         print('  prompt_id:', pid)
         outputs = wait(pid, cur=i + 1, total=n_units)
@@ -532,11 +429,12 @@ def main():
         url = API + '/view?filename=' + urllib.parse.quote(v['filename'], safe='') + \
               ('&subfolder=' + urllib.parse.quote(sub, safe='') if sub else '') + '&type=' + v.get('type', 'output')
         download(url, local)
+        seg_videos.append(local)
         prev_frame = None
         if i + 1 < n_units:
             tail = os.path.join(workdir, 'tail%d.png' % i)
             extract_last_frame(local, tail)
-            prev_frame = upload_file(tail)
+            prev_frame = upload_image(tail)
 
     print('\n=== 拼接 %d 段 ===' % n_units)
     concat_segments(workdir, out_path)
