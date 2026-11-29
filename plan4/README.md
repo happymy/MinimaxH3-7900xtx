@@ -15,14 +15,17 @@
 |---|---|
 | `Sulphur3-省显存部署总结.md` | **主文档**。环境、选型、模型清单、节点、启动参数、省显存决策、实测与未验证项 |
 | `Sulphur3-提示词写法与H3区别.md` | **提示词专文**。S3 JSON schema vs H3 三段式、官方完整样本、Dynamic Prompts 花括号坑、社区现状 |
-| `API_workflows\` | **12 条 API payload**：4 任务 × 3 编码器档（4B / 8B / 8B-heretic） |
-| `workflows\` | **12 张 UI 工作流**：同名 JSON，可拖进 Desktop 界面编辑 |
-| `tools\make_workflows.py` | 从 API graph 生成上述 24 个 JSON（需 ComfyUI 在线读 `/object_info`） |
+| `API_workflows\` | **24 条 API payload**：4 任务 × 6 档（4B / 8B / 8B-heretic × 20 步 / Turbo 8 步） |
+| `workflows\` | **24 张 UI 工作流**：同名 JSON，可拖进 Desktop 界面编辑 |
+| `tools\make_workflows.py` | 从 API graph 生成上述 48 个 JSON（需 ComfyUI 在线读 `/object_info`） |
 | `tools\migrate_8b.py` | 从 plan1 移植 8B / 8B-heretic 脚本族的一次性工具 |
 | `tools\apply_s3_params.py` | 套用 S3 官方采样参数（SigmaShift + Euler），幂等且防自引用 |
-| `bat\gen_sulphur.py` | 多段生成（t2v / 首帧续接），首测脚本 |
+| `bat\gen_sulphur.py` | 多段生成（t2v / 首帧续接），20 步首测脚本 |
+| `bat\gen_sulphur_turbo.py` | Turbo LoRA 8 步脚本（`LoraLoaderModelOnly` 节点 1c） |
+| `bat\run_turbo_tests.md` | Turbo 全套实测记录：耗时已测、**显存峰值待补**、step0 A/B 待做 |
 | `bat\gen_h3_{multisegment,ref2va,scenes,scenes_ref}-8b*.py` | plan1 的 8 个 8B / 8B-heretic 脚本，模型常量已换 Sulphur |
-| `bat\run_workflow.py` | 通用提交器，读任意 `API_workflows` 图，支持 12 种组合 |
+| `bat\run_workflow.py` | 通用提交器，读任意 `API_workflows` 图，支持 24 种组合 |
+| `bat\*.bat` | 14 个启动器：双击=默认参数，命令行可带参数（`%*` 转发） |
 | `bat\run_sulphur.bat` | 启动器（4 段 × 5 s / 864×480 / 20 步） |
 | `bat\prompt.txt` | 原 H3 三段式提示词（integrated_multimodal_description 等） |
 | `bat\prompt_s3.json` | **S3 官方结构化 JSON 提示词**（推荐，见 §5） |
@@ -40,10 +43,11 @@
 | flf2v | + `LoadImage ×2 → first_frame / last_frame` | 首尾帧 |
 | ref2v | + `MiniMaxH3AddGuide(frame_idx=0, vae, image)` | 参考图 |
 
-四条任务 × 三档编码器：4B 走 `CLIPLoaderGGUF`（GGUF，最省显存），
+四条任务 × 三档编码器 × 两档步数（20 步 / Turbo 8 步）：4B 走 `CLIPLoaderGGUF`（GGUF，最省显存），
 8B / 8B-heretic 走 `CLIPLoader`（safetensors，`boogu`）→ `ClipProjApply`。
+Turbo 档插入 `LoraLoaderModelOnly`（节点 1c，strength 1.0，步数 8）。
 全部共用 `UnetLoaderGGUF` → `MiniMaxH3SigmaShift(12, 3)` → 双 VAE →
-20 步 `simple` / **`euler`** / cfg 1.0 —— 这是 S3 官方参数（见 §5），不是 plan1 的 `res_multistep`。
+`simple` / **`euler`** / cfg 1.0 —— 这是 S3 官方参数（见 §5），不是 plan1 的 `res_multistep`。
 
 **8B 编码器选了 plan3 的 int8_convrot 版**，不是 plan1 的 fp8 版：
 

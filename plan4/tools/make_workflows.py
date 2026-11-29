@@ -40,7 +40,19 @@ def info(node):
     return _INFO[node]
 
 
-def base_graph(te=TE, proj=PROJ, clip_cls="CLIPLoaderGGUF"):
+def apply_turbo(graph):
+    """给图插入 Turbo LoRA 节点（1c），步数改 8。"""
+    g = graph
+    g["1c"] = {"class_type": "LoraLoaderModelOnly", "inputs": {
+        "model": ["1b", 0], "lora_name": "minimax_h3_turbo_v4_step600_ema_comfy.safetensors",
+        "strength_model": 1.0}}
+    g["7"]["inputs"]["model"] = ["1c", 0]
+    g["8"]["inputs"]["model"] = ["1c", 0]
+    g["8"]["inputs"]["steps"] = 8
+    return g
+
+
+def base_graph(te=TE, proj=PROJ, clip_cls="CLIPLoaderGGUF", turbo=False):
     prompt = ""
     if os.path.exists(PROMPT_FILE):
         with open(PROMPT_FILE, encoding="utf-8") as f:
@@ -79,11 +91,14 @@ def base_graph(te=TE, proj=PROJ, clip_cls="CLIPLoaderGGUF"):
 def variants():
     out = {}
     configs = [
-        ("", TE, PROJ, "CLIPLoaderGGUF"),
-        ("_8b", TE8, PROJ8, "CLIPLoader"),
-        ("_8b_heretic", TE8H, PROJ8, "CLIPLoader"),
+        ("", TE, PROJ, "CLIPLoaderGGUF", False),
+        ("_8b", TE8, PROJ8, "CLIPLoader", False),
+        ("_8b_heretic", TE8H, PROJ8, "CLIPLoader", False),
+        ("_turbo", TE, PROJ, "CLIPLoaderGGUF", True),
+        ("_8b_turbo", TE8, PROJ8, "CLIPLoader", True),
+        ("_8b_heretic_turbo", TE8H, PROJ8, "CLIPLoader", True),
     ]
-    for suffix, te, proj, cls in configs:
+    for suffix, te, proj, cls, turbo in configs:
         out["t2v" + suffix] = base_graph(te, proj, cls)
 
         i2v = base_graph(te, proj, cls)
@@ -105,6 +120,11 @@ def variants():
             "image": ["17", 0], "frame_idx": 0}}
         ref2v["7"]["inputs"]["conditioning"] = ["19", 0]
         out["ref2v" + suffix] = ref2v
+
+    if turbo:
+        for key in list(out):
+            if key.endswith(suffix):
+                out[key] = apply_turbo(out[key])
     return out
 
 
