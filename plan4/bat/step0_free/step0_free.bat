@@ -1,11 +1,7 @@
 @echo off
 chcp 65001 >nul
-rem step0 unload-DiT flag switch: double-click = --on (next task, no restart)
-rem --off = disable | --status = check | --install = install hook once + restart | --revert = remove hook
+rem step0 卸 DiT 钩子：--install / --revert / --status。
+rem 双击=默认参数；命令行可加参数，例：step0_free --size 1280x720 --steps 8
 cd /d "%~dp0."
-if "%~1"=="" (
-  python step0_free.py --on
-) else (
-  python step0_free.py %*
-)
+python step0_free.py %*
 pause

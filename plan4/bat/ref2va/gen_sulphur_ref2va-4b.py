@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """MiniMax H3 参考图生成视频（ref2va）—— 多段参考图生成 + ffmpeg 拼接。【4B 文本编码器版】
 
-与 gen_sulphur_ref2va-4b-8b.py 唯一的差别是文本编码器三件套：4B GGUF 走 CLIPLoaderGGUF + ClipProjApply，8B 走 ClipProjLoader。两档共用 Sulphur DiT / VAE / 采样参数。
+与 gen_sulphur_ref2va-8b.py 唯一的差别是文本编码器三件套：4B GGUF 走 CLIPLoaderGGUF + ClipProjApply，8B 走 ClipProjLoader。两档共用 Sulphur DiT / VAE / 采样参数。
 
 显存:
     4B 编码期峰值约 3.6 GB。TE 与 DiT 不驻留同一阶段，

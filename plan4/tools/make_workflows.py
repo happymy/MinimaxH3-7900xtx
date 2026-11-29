@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """生成 plan4 的 API payload 与 UI 工作流 JSON。
 
-全部走标准 H3（不用 HyperFlow），与 bat/gen_sulphur.py 同一套节点与模型。
+全部走标准 H3（不用 HyperFlow），与 bat/multisegment/gen_sulphur_multisegment-4b.py 同一套节点与模型。
 需要先启动 ComfyUI（读 /object_info 拿 widget 顺序与插槽类型）。
 
     python make_workflows.py

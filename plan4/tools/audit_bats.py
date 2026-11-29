@@ -39,7 +39,7 @@ def main():
                 # 识别 set PY=python 这种间接 PATH 调用
                 py_var_path = any(re.match(r'^\s*set\s+PY\s*=\s*python\s*$', l, re.I) for l in lines)
                 uses_path = py_var_path or any(PATH_RE.match(l) for l in py_lines)
-                # 同目录任意 .py 都算存在（bat 可能调非同名的 py，如 run_sulphur -> gen_sulphur.py）
+                # 同目录任意 .py 都算存在（bat 可能调非同名的 py，如 run_sulphur -> gen_sulphur_multisegment-4b.py）
                 py_sibling = os.path.isfile(os.path.join(dp, f[:-4] + ".py")) or any(
                     x.endswith(".py") for x in os.listdir(dp))
                 problems = []

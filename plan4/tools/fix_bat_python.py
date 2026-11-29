@@ -3,7 +3,7 @@
 
 针对：
 - plan3/bat/ 下 13 个（C:\Comfy-Desktop\...\.venv\python.exe -X utf8 "%~dp0*.py" %*）
-- plan4\bat\run_sulphur.bat（C:\plan4\...\.venv\python.exe gen_sulphur.py ...）
+- plan4\bat\run_sulphur.bat（C:\plan4\...\.venv\python.exe gen_sulphur_multisegment-4b.py ...）
 - plan\ck_ab_20261002\run_nock_arms.bat（set PY=...\python_embeded\python.exe）
 
 原则：只改 python 执行体，不改参数/路径/结构。
@@ -18,7 +18,7 @@ PATTERNS = [
     # "C:\...\.venv\Scripts\python.exe" -X utf8 "%~dp0foo.py" %*
     (re.compile(r'^"[^"]*\.venv\\Scripts\\python\.exe"\s+-X\s+utf8\s+"%~dp0([^"]+\.py)"\s+%\*\s*$', re.I),
      r'python "%~dp0\1" %*'),
-    # "C:\...\.venv\Scripts\python.exe" gen_sulphur.py ...（无 %*）
+    # "C:\...\.venv\Scripts\python.exe" gen_sulphur_multisegment-4b.py ...（无 %*）
     (re.compile(r'^"[^"]*\.venv\\Scripts\\python\.exe"\s+(\S+\.py\s+.*)$', re.I),
      r'python \1'),
     # set PY=...\python_embeded\python.exe

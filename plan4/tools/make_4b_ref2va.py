@@ -4,17 +4,17 @@ import os
 import re
 
 BAT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "bat")
-SRC = os.path.join(BAT, "ref2va", "gen_h3_ref2va-8b.py")
-DST = os.path.join(BAT, "ref2va", "gen_h3_ref2va.py")
-BAT_DST = os.path.join(BAT, "ref2va", "gen_h3_ref2va.bat")
+SRC = os.path.join(BAT, "ref2va", "gen_sulphur_ref2va-8b.py")
+DST = os.path.join(BAT, "ref2va", "gen_sulphur_ref2va-4b.py")
+BAT_DST = os.path.join(BAT, "ref2va", "gen_sulphur_ref2va-4b.bat")
 
 with open(SRC, encoding="utf-8") as f:
     s = f.read()
 
 s = s.replace("【8B 文本编码器版】", "【4B 文本编码器版】")
 s = re.sub(
-    r"与 gen_h3_ref2va\.py（4B 版）唯一的差别是文本编码器三件套：.*?ref2va/r2v 主力档。",
-    "与 gen_h3_ref2va-8b.py 唯一的差别是文本编码器三件套：4B GGUF 走 CLIPLoaderGGUF + "
+    r"与 gen_sulphur_ref2va-4b\.py（4B 版）唯一的差别是文本编码器三件套：.*?ref2va/r2v 主力档。",
+    "与 gen_sulphur_ref2va-8b.py 唯一的差别是文本编码器三件套：4B GGUF 走 CLIPLoaderGGUF + "
     "ClipProjApply，8B 走 ClipProjLoader。两档共用 Sulphur DiT / VAE / 采样参数。",
     s, flags=re.S)
 s = s.replace("8B 编码期峰值约 11-12 GB（4B 约 3.6 GB）。8B 与 DiT 不能同时驻留，",
@@ -45,9 +45,9 @@ with open(DST, "w", encoding="utf-8", newline="\n") as f:
 bat = ('@echo off\r\n'
        'chcp 65001 >nul\r\n'
        'rem 4B 参考图生视频（CLIPLoaderGGUF + ClipProjApply）。需 --ref 指定参考图。\r\n'
-       'rem 双击=默认参数；命令行可加参数，例：gen_h3_ref2va --size 1280x720 --steps 8\r\n'
+       'rem 双击=默认参数；命令行可加参数，例：gen_sulphur_ref2va-4b --size 1280x720 --steps 8\r\n'
        'cd /d "%~dp0."\r\n'
-       'python gen_h3_ref2va.py %*\r\n'
+       'python gen_sulphur_ref2va-4b.py %*\r\n'
        'pause\r\n')
 with open(BAT_DST, "w", encoding="utf-8", newline="") as f:
     f.write(bat)
