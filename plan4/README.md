@@ -15,6 +15,7 @@
 |---|---|
 | `Sulphur3-省显存部署总结.md` | **主文档**。环境、选型、模型清单、节点、启动参数、省显存决策、实测与未验证项 |
 | `Sulphur3-提示词写法与H3区别.md` | **提示词专文**。S3 JSON schema vs H3 三段式、官方完整样本、Dynamic Prompts 花括号坑、社区现状 |
+| `实测总清单-长度耗时显存墙.md` | **实测总清单**：全部文档 + git 历史里的长度/耗时/显存墙数据，按 [实]/[录]/[推] 标注 |
 | `API_workflows\` | **24 条 API payload**：4 任务 × 6 档（4B / 8B / 8B-heretic × 20 步 / Turbo 8 步） |
 | `workflows\` | **24 张 UI 工作流**：同名 JSON，可拖进 Desktop 界面编辑 |
 | `tools\make_workflows.py` | 从 API graph 生成上述 48 个 JSON（需 ComfyUI 在线读 `/object_info`） |
