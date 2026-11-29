@@ -1,47 +1,55 @@
-# Turbo LoRA 全套测试（2026-11-29）
+# Turbo LoRA 测试记录（更新于 2026-11-29）
 
-> 状态：耗时数据已完成，**显存峰值数据待补**（下一步用 `probe_vram.py` 类工具采集）。
-> 用户明确：step0 卸载是**防爆显存卡死**，不是提速手段——124 帧的短片 A/B 不能拿来否定它。
+## 1. LoRA 适配问题（已解决）
 
-## 部署内容
+原 `minimax_h3_turbo_v4_step600_ema_comfy.safetensors`（QrusherZA）报错
+`shape '[96768,8]' is invalid for input of size 260112384`：LoRA 按全量 H3（adaln 2688）训练，
+Sulphur pruned（adaln 8）不兼容。详见 `../TurboLoRA-适配问题诊断.md`。
 
-| 项 | 值 |
-|---|---|
-| LoRA | `minimax_h3_turbo_v4_step600_ema_comfy.safetensors`（QrusherZA，779,858,240 B） |
-| 位置 | `C:\plan4\plan4\ComfyUI\models\loras\` |
-| 节点 | 标准 `LoraLoaderModelOnly`（`strength_model=1.0`），接在 `MiniMaxH3SigmaShift` 之后 |
-| 脚本 | `bat\gen_sulphur_turbo.py`（从 `gen_sulphur.py` 复制，加节点 1c，步数默认 8） |
-| 其余参数 | 不变：4B heretic + 4B 矩阵、int8 视频 VAE、euler / simple / shift 12-3 / cfg 1、S3 JSON 提示词 |
+**当前使用**：`minimax_h3_turbo_v4_step600_ema_pruned-adaln-port.safetensors`（dipjeb，794,858,840 B），
+adaln 已重投影为 `[96768,8]` full delta，与 Sulphur 匹配，标准 `LoraLoaderModelOnly` 无报错。
 
-## 耗时实测（seed 3538674239439636468，长提示词，step0 钩子**已装**）
+## 2. 11-29 实测数据（新 pruned LoRA，8 步）
 
-| 配置 | 20 步基线 | 8 步 Turbo | 倍率 |
+用户提供，**step 0 卸载关闭**（`flag=0`，纯 8 步 + 新 LoRA，无卸载干扰）：
+
+| 分辨率 | 帧数 | 耗时 | 上限 |
+|---|---:|---:|---|
+| 864×480 (480P) | 124 | **155 s** | — |
+| 864×480 (480P) | 226 | **385 s** | 再长爆显存 |
+| 1280×736 (720P) | 90 | **270 s** | 再长爆显存 |
+
+**注意**：720P 用的是 **1280×736**（不是 1280×720）——736 是 H3 帧网格 17k+5 + 32 倍数对齐的实用档。
+
+这组数据替代此前用错 LoRA 的伪数据（180.2 / 330.3 / 410.6 s，那些是 adaln patch 失败下的 8 步结果）。
+
+## 3. 与 20 步同档对比
+
+| 配置 | 20 步 | 8 步（新 LoRA） | 倍率 |
 |---|---:|---:|---:|
-| 480P × 5 s（124 帧） | 320 s | **180.2 s** | 1.78x |
-| 480P × 10 s（243 帧） | 723 s | **330.3 s** | 2.19x |
-| 720P × 5 s（124 帧） | 900 s | **410.6 s** | 2.19x |
+| 480P × 124 帧 | 320 s | 155 s | 2.06x |
+| 720P × 124 帧（旧 LoRA 伪数据，new 未测同帧） | 900 s | — | — |
 
-三个分辨率/时长档都能跑完，无崩溃、无跨墙迹象。官方标称 4–5× 是 4 步对 20 步；
-本机 8 步实测 1.78–2.19×，与"8 步约 2.5×"的预期同量级但偏低——原因是短片有固定开销
-（TE 编码、VAE 解码、模型加载）不随步数减少。
+## 4. 显存墙（新实测）
 
-## 显存峰值：**必须补测，当前没有数据**
+- 480P：226 帧（约 9.4 s）是上限，再长爆显存
+- 720P：90 帧（约 3.75 s）就爆——比 20 步时代的 720P 5 s 还保守，可能是 step0 状态/LoRA 显存叠加所致
+- 判爆看 `Model Initializing` 耗时 + 首步 s/it，不是 vram_free
 
-本轮只记了墙钟时间，**没有采集显存时间线**。下一步要补：
+这组是 step0 **关闭**下测的，所以是纯净基线——后面要评估 step0 对 8 步长片的影响，
+在这组基础上开 flag 跑同 seed 对照即可。
 
-| 要测的 | 方法 | 判据 |
-|---|---|---|
-| `Model Initializing` 时的显存占用（LoRA patch 后） | 日志 `usable` / `loaded` 行 + `torch.cuda.max_memory_allocated` 打点 | 对比 20 步基线；若峰值升高，step0 卸载要更早触发 |
-| 整卡真实峰值（任务管理器口径） | `typeperf \GPU Adapter Memory(*)\Dedicated Usage` 3 s 间隔 | 24 GB 卡是否逼近红线 |
-| step0 卸载 A/B（**有钩子 vs 无钩子**） | 同 seed 同参数各跑一次 480P × 10 s | 看**是否卡死/s/it 暴跌**，不看绝对秒数；Turbo 8 步下卸载的固定代价占比更高 |
+## 5. step0 卸载状态（2026-11-29 最终）
 
-当前钩子状态：**已 revert**（`step0_free.py --revert`），内核恢复无钩子状态，
-8188 已停。重启后跑 A/B 时若要"有钩子"组，先 `--install` 再重启。
+已从"改内核脚本开关"改成 **flag 文件开关**（常驻钩子 + flag 文件）：
 
-## 关键判断（不受显存数据影响的部分）
+- 钩子：`step0_free.py --install` 装一次到 `latent_preview.py`，重启一次 ComfyUI
+- 开关：双击 `step0_free.bat` = `--on`（写 `ComfyUI\user\step0-flag.txt` = 1），`--off` 写 0
+- 改 flag 后**下一个任务即生效，不用重启**
+- 当前状态：hook installed / flag=0 (OFF)
 
-1. **LoRA 与 step0 卸载不冲突**：`unload_all_models()` 只清 GPU 权重映射，`self.patches`
-   留在 CPU（代码已核实 `sd.py:125-126` / `model_management.py:2190`），重载时重新 patch。
-2. **step0 卸载的目的不是提速**：短片不卸可能也没事（本机此前 315.3→330.5 s 的 +15 s
-   是"不卸也没爆"的场景）；它的价值在长片/高分防止爆显存后系统换页卡死。
-3. **不要和缓存节点叠加**：8 步下缓存节点没机会命中，收益归零。Turbo 和 Cache 二选一。
+## 6. 待补
+
+- step0 ON vs OFF 的同 seed A/B（确认卸载对 8 步长片是帮助还是负担）
+- 720P × 124 帧（5.17 s）在新 LoRA + 8 步下是否真爆——用户只测到 90 帧
+- 显存峰值时间线（至今未采集）

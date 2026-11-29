@@ -1,8 +1,20 @@
 # plan4 — Sulphur 3 省显存部署（独立环境）
 
+> **定位**：plan4 是 **plan1（原生 H3 20 步线）的去审查增强版**——用 Sulphur 3（H3 的
+> uncensored full fine-tune）替换原版 DiT，采样范式与 plan1 同类（标准 20 步）。
+> **plan4 与 plan1、plan3 不是替代关系，三条线并存、各有用途**：
+>
+> | 线 | 模型 | 定位 |
+> |---|---|---|
+> | plan1 | 原生 MiniMax H3（20 步） | 基准线、对照线 |
+> | plan3 | HyperFlow H3 Flash（6 步蒸馏） | **快档**：短片最快（480P 5 s ≈ 97 s） |
+> | plan4 | Sulphur 3（20 步 / Turbo 8 步） | **plan1 的去审查增强**：无内容过滤，长片余量大 |
+>
+> 不要混用三者的模型清单、schedule、工作流——它们不是同一条线的升级，是三条并行线。
+
 > 分支 `plan4`，环境根目录 `C:\plan4`。本目录是仓库侧文档与脚本副本；
 > 实机环境在 `C:\plan4\plan4`（Comfy Desktop 内核副本），模型按 ComfyUI 原生
-> `models\` 目录摆放，不依赖 Desktop 的 `instance-model-paths` yaml。
+> `models\` 目录摆放。
 >
 > `plan\`、`plan2\`、`plan3\` 均不改动、不移、不删。plan3 的 Comfy Desktop 已由
 > 用户移到 `D:\localAI\plan3\Comfy-Desktop`，本环境是它的独立副本，两者互不影响。
@@ -35,7 +47,7 @@
 | `bat\gen_extract_frames.py` | 抽帧工具（ffmpeg 路径已修为 9.1） |
 | `bat\gen_h3_qc_frames.py` | 帧质检工具（ffmpeg 路径已修为 9.1） |
 | `bat\free_vram.py` | `/free` 显存释放工具 |
-| `bat\step0_free.py` | step 0 卸 DiT 钩子（plan3 无预览版移植，支持 `--install/--revert`） |
+| `bat\step0_free.py` / `.bat` | step0 卸 DiT **flag 开关**：钩子 `--install` 装一次（重启一次），之后双击=开 / `--off`=关 / `--status`=查，改文件即生效不用重启 |
 
 **4 条任务与原生节点**：
 
@@ -97,7 +109,10 @@ Sulphur 3 是**标准非 Turbo 的 H3 fine-tune**，20 步采样范式与 plan1 
 - [x] step0 卸载 A/B：同 seed 315.3 s → 330.5 s（+4.8%），显存确实释放；**短片净亏，价值在防爆卡死**
 - [x] Turbo LoRA 8 步已部署并实跑：**480P×5s=180.2 s / 10s=330.3 s、720P×5s=410.6 s**
       （显存峰值未采集，见 `bat\run_turbo_tests.md`）
-- [x] 当前钩子状态：**已 revert（无钩子）**；要装回 `step0_free.py --install` 再重启
+- [x] Turbo LoRA 换成 pruned-adaln-port 版（修 adaln rank 不兼容）；8 步新实测（step0 关）：
+      **480P×124=155 s、226=385 s（再长爆）；720P×90=270 s（再长爆）**
+- [x] step0 改成 **flag 文件开关**：钩子常驻 + `user\step0-flag.txt`（1/0），改文件下一个任务生效、
+      不用重启；双击 `step0_free.bat`=开、`--off`=关、`--status`=查。当前 **flag=0（关）**
 - [x] 8188 端口已释放，供后台任务使用
 
 ## 5. S3 官方参数与提示词（2026-11-26 核实）
@@ -127,7 +142,8 @@ H3 用三段式（`integrated_multimodal_description` 等）；社区没有 Sulp
 
 - **预览**：新版 `--preview-method auto` 是 latent2rgb 缩略图，不占权重显存；
   plan1 的 `preview_watch` 补丁未移植（不需要，新版自带预览）。
-  step0 卸 DiT 已用无预览版 `step0_free.py` 单独装上并 A/B 过，当前**已 revert**。
+  step0 卸 DiT 改为 flag 文件开关（钩子常驻 + `step0-flag.txt`），当前 **flag=0（关）**，
+  双击 `step0_free.bat` 开、`--off` 关，下一个任务生效不用重启。
   **step0 卸载是防爆显存卡死，不是提速**——短片不卸也可能没事，长片/高分才需要装回。
 - **帧数**：`17k+5` 网格，20 s → 481 帧（20.04 s）。官方训练范围 124–362 帧，
   481 帧属分布外。plan1 同类证据：step0 卸载下 480P 20 s 跑完 2391 s，驻留 19 G / 余 5 G。
