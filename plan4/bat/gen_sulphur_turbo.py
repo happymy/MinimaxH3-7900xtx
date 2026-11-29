@@ -43,7 +43,7 @@ CLIP_TYPE = 'krea2'
 CLIP_PROJ = 'mmh3-4b-ClipProj-v3.1.safetensors'
 VIDEO_VAE = 'minimax_h3_video_vae_int8_convrot.safetensors'
 AUDIO_VAE = 'minimax_h3_audio_vae_fp32.safetensors'
-LORA_NAME = 'minimax_h3_turbo_v4_step600_ema_comfy.safetensors'
+LORA_NAME = 'minimax_h3_turbo_v4_step600_ema_pruned-adaln-port.safetensors'
 LORA_STRENGTH = 1.0
 
 SEED_DEFAULT = None          # 未指定 seed 时随机生成

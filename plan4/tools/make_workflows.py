@@ -44,7 +44,7 @@ def apply_turbo(graph):
     """给图插入 Turbo LoRA 节点（1c），步数改 8。"""
     g = graph
     g["1c"] = {"class_type": "LoraLoaderModelOnly", "inputs": {
-        "model": ["1b", 0], "lora_name": "minimax_h3_turbo_v4_step600_ema_comfy.safetensors",
+        "model": ["1b", 0], "lora_name": "minimax_h3_turbo_v4_step600_ema_pruned-adaln-port.safetensors",
         "strength_model": 1.0}}
     g["7"]["inputs"]["model"] = ["1c", 0]
     g["8"]["inputs"]["model"] = ["1c", 0]

@@ -727,7 +727,7 @@
     "Node name for S&R": "LoraLoaderModelOnly"
    },
    "widgets_values": [
-    "minimax_h3_turbo_v4_step600_ema_comfy.safetensors",
+    "minimax_h3_turbo_v4_step600_ema_pruned-adaln-port.safetensors",
     1.0
    ]
   },

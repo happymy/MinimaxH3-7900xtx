@@ -201,7 +201,7 @@
     "1b",
     0
    ],
-   "lora_name": "minimax_h3_turbo_v4_step600_ema_comfy.safetensors",
+   "lora_name": "minimax_h3_turbo_v4_step600_ema_pruned-adaln-port.safetensors",
    "strength_model": 1.0
   }
  }

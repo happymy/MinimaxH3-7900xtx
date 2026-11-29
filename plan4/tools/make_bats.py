@@ -7,8 +7,9 @@ bat 格式统一：cd 到 bat 目录 → 用 plan4 的 .venv python 跑脚本 �
 import os
 
 SRC_BAT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "bat")
-RUNTIME_BAT = r"C:\plan4\bat"  # bat 实际 cd 到运行环境（仓库副本仅用于版本管理）
-PY = r"C:\plan4\plan4\ComfyUI\.venv\Scripts\python.exe"
+# bat 用相对路径：%~dp0 = bat 自身所在目录，可随目录搬迁不硬编码
+RUNTIME_BAT = "%~dp0"
+PY = r"%~dp0..\plan4\ComfyUI\.venv\Scripts\python.exe"
 
 DESC = {
     "gen_sulphur": "20 步多段生成（4B 档，t2v/首帧续接）。默认 480P/5s，交互问提示词。",
@@ -26,6 +27,7 @@ DESC = {
     "free_vram": "调 /free 卸载模型、释放显存。",
     "run_workflow": "通用提交器：run_workflow.py <工作流名> [参数]。工作流名见 API_workflows/。",
     "step0_free": "step0 卸 DiT 钩子：--install / --revert / --status（改内核需重启）。",
+    "clear_history": "清空 ComfyUI /history（--size 只查看条数不清空）。",
 }
 
 

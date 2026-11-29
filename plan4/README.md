@@ -27,7 +27,8 @@
 | `bat\run_turbo_tests.md` | Turbo 全套实测记录：耗时已测、**显存峰值待补**、step0 A/B 待做 |
 | `bat\gen_h3_{multisegment,ref2va,scenes,scenes_ref}-8b*.py` | plan1 的 8 个 8B / 8B-heretic 脚本，模型常量已换 Sulphur |
 | `bat\run_workflow.py` | 通用提交器，读任意 `API_workflows` 图，支持 24 种组合 |
-| `bat\*.bat` | 14 个启动器：双击=默认参数，命令行可带参数（`%*` 转发） |
+| `bat\*.bat` | 15 个启动器：双击=默认参数，命令行可带参数（`%*` 转发）；用 `%~dp0` 相对路径，可随目录搬迁 |
+| `bat\clear_history.py` / `.bat` | 清空 ComfyUI `/history`（`--size` 只看条数），标准 `POST {"clear":true}` |
 | `bat\run_sulphur.bat` | 旧启动器（4 段 × 5 s / 864×480 / 20 步），保留 |
 | `bat\prompt.txt` | 原 H3 三段式提示词（integrated_multimodal_description 等） |
 | `bat\prompt_s3.json` | **S3 官方结构化 JSON 提示词**（推荐，见 §5） |
