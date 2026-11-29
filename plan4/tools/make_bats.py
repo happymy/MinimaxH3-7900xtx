@@ -8,7 +8,7 @@ import os
 
 SRC_BAT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "bat")
 # bat 用相对路径：%~dp0 = bat 自身所在目录，可随目录搬迁不硬编码
-RUNTIME_BAT = "%~dp0"
+RUNTIME_BAT = "%~dp0."  # %~dp0 以反斜杠结尾，直接加引号会被 CMD 当转义；补 "." 规避
 PY = r"%~dp0..\plan4\ComfyUI\.venv\Scripts\python.exe"
 
 DESC = {
