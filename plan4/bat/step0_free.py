@@ -24,17 +24,18 @@ FLAG = r"C:\plan4\plan4\ComfyUI\user\step0-flag.txt"
 MARK = "# iwm-step0-flag"
 
 ANCHOR = "        preview_bytes = None\n"
-HOOK = """        if step == 0:  # iwm-step0-flag
+HOOK = """        _every = max(1, total_steps // 4)  # iwm-step0-flag: plan1 rhythm, 20 steps -> every 5
+        if step % _every == 0:
             try:
-                with open(r"%s", "r", encoding="utf-8") as _f:
+                with open(r"__FLAG__", "r", encoding="utf-8") as _f:
                     _on = _f.read().strip() == "1"
             except Exception:
                 _on = False
             if _on:
                 comfy.model_management.unload_all_models()
                 comfy.model_management.soft_empty_cache()
-                logging.info("step0-free: unloaded models before step 1 (flag=1)")
-""" % FLAG
+                logging.info("step0-free: unloaded at step %d/%d (every=%d, flag=1)" % (step, total_steps, _every))
+""".replace("__FLAG__", FLAG)
 
 
 def read(path):
