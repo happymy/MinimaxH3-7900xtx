@@ -151,13 +151,13 @@ plan1 在 11.42 GB DiT 上跑通 480P/124 帧/20 步（370.6 s），Sulphur Q4_K
 **结论**：plan4 的 DiT 能卸载后搬回（city96 加载器不传 `disable_dynamic`，走默认 dynamic），
 所以不像 plan3 那样卡死；但 124 帧档 headroom 本就够，卸载净亏 15 s。
 它的价值只在接近显存墙的长片——不卸会掉进每步重搬权重的慢车道（×3 起步）。
-钩子当前已装，`step0_free.py --revert` 可回快档。
+钩子已于 2026-11-29 revert（无钩子状态），`step0_free.py --install` 可装回。
 
 ### 9.3 工作流与脚本资产
 
 | 目录 | 内容 |
 |---|---|
-| `API_workflows/` | 12 条 `/prompt` inner graph：4 任务 × 3 编码器档 |
+| `API_workflows/` | 24 条 `/prompt` inner graph：4 任务 × 6 档（含 Turbo 8 步） |
 | `workflows/` | 同名 12 张 UI 图，可拖进 Desktop |
 | `tools/make_workflows.py` | 读 `/object_info` 生成上述 24 个 JSON（需 ComfyUI 在线） |
 | `tools/migrate_8b.py` | 从 plan1 移植 8 个 8B 脚本的一次性工具 |
@@ -208,7 +208,7 @@ ref2va 脚本的两个 DiT 常量都指向主权重：官方 `s3_ref2va` 标注 
   **Euler**、simple schedule、**shift_video 12 / shift_audio 3**。
 
 此前 plan4 用的是 plan1 的 `res_multistep` 且无 SigmaShift 节点——不报错，但不是官方推荐路径。
-已按官方修正：所有脚本与 12 条工作流插入 `MiniMaxH3SigmaShift(12, 3)`，sampler 改 `euler`；
+已按官方修正：所有脚本与 24 条工作流插入 `MiniMaxH3SigmaShift(12, 3)`，sampler 改 `euler`；
 `bat\prompt_s3.json` 按官方 schema 重写当前提示词（保留原 `prompt.txt` 供对照）。
 
 `tools\apply_s3_params.py` 是幂等补丁；改动只在 plan4 资产内，未动 plan1/plan3。
@@ -308,7 +308,7 @@ step0 卸载的价值在长片防爆显存，不在短片提速（A 跑反而比
 官方唯一推荐的加速方案已部署并跑通（详见 `bat\run_turbo_tests.md`）：
 `minimax_h3_turbo_v4_step600_ema_comfy.safetensors`（779,858,240 B）装在 `models\loras\`，
 标准 `LoraLoaderModelOnly` 接在 `MiniMaxH3SigmaShift` 之后，strength 1.0，步数 8。
-seed `3538674239439636468`、长提示词、step0 钩子已装：
+seed `3538674239439636468`、长提示词、step0 钩子当时已装（现已 revert）：
 
 | 配置 | 20 步基线 | 8 步 Turbo | 倍率 |
 |---|---:|---:|---:|
@@ -324,3 +324,28 @@ seed `3538674239439636468`、长提示词、step0 钩子已装：
 用户明确：step0 卸载是防爆显存卡死，不是提速手段，短片 +15 s 的对照不能否定长片价值。
 
 当前钩子状态：**已 revert**（无钩子），8188 已停。要跑"有钩子"组先 `--install` 再重启。
+**用户明确**：step0 卸载是防爆显存卡死，不是提速——124 帧短片的 +15 s 对照不能否定长片价值。
+
+### 9.9 时长上限：以 plan1 同类推，不用 plan3（2026-11-29 更正）
+
+plan3 是 HyperFlow 6 步蒸馏 + factorized DiT + `disable_dynamic=True`，
+墙的位置不适用于 plan4 的标准 H3 DiT。改用 plan1 同类证据：
+
+- plan1 §1 L32：480P 20 s（481 帧）在 step0 卸载下跑完 **2391 s**，驻留 19 G / 24 G 卡余 5 G，不再崩溃。
+- plan1 §10.6：480P 10 s 加启动参数后从"爆显存"降级为"能跑但极限"。
+- plan4 同类但 VAE 用 int8（省 2.4 G）+ 8 步，比 plan1 更宽裕。
+
+Turbo 8 步线性模型：480P ≈ 24 s + 1.26×帧数；720P ≈ 24 s + 3.12×帧数。
+
+| 分辨率 | 帧数 | 视频时长 | 预计耗时（Turbo 8 步） | 依据 |
+|---|---:|---:|---:|---|
+| 864×480 | 124 | 5.17 s | 180 s | 实测 |
+| 864×480 | 243 | 10.13 s | 330 s | 实测 |
+| 864×480 | 362 | 15.08 s | ~500 s | plan1 同类外推 |
+| 864×480 | 481 | 20.04 s | ~620 s | plan1 20 s 跑完，8 步加速 |
+| 1280×720 | 124 | 5.17 s | 411 s | 实测 |
+| 1280×720 | 243 | 10.13 s | ~750 s | 同类外推 |
+| 1280×720 | 362 | 15.08 s | ~1050 s | 外推，风险高 |
+
+8 步帧数指数 c≈0.9（plan1 20 步是 1.484），固定开销占比大导致短片"亚线性"；
+15 s 以上激活增长会重新主导，外推指数会回升。§9.7 的甜点值以本节为准。
