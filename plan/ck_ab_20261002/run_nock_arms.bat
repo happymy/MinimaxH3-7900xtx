@@ -1,7 +1,7 @@
 @echo off
 REM no_ck 臂两轮: 短跑(对照 ck_r1) + 全长(对照 ck_full). 参数与 ck 臂逐项相同.
 setlocal
-set PY=D:\localAI\ComfyUI-last\ComfyUI_windows_portable\python_embeded\python.exe
+set PY=python
 set TD=D:\localAI\ComfyUI-last\plan\ck_ab_20261002
 set PF=D:\localAI\ComfyUI-last\plan\bat\multisegment_8b\prompt.txt
 
@@ -15,3 +15,4 @@ echo === B2 exit=%ERRORLEVEL% ===
 
 echo ALL_DONE
 endlocal
+
