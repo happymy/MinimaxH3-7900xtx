@@ -95,7 +95,7 @@ Sulphur 3 是**标准非 Turbo 的 H3 fine-tune**，20 步采样范式与 plan1 
 - [x] git 分支 `plan4`，最新提交 `d2dac12`；工作区干净，`ahead 1` 未 push
 - [x] 环境副本 `C:\plan4\plan4`（来自 `D:\localAI\plan3\Comfy-Desktop\ComfyUI-Installs\ComfyUI`）
 - [x] 节点：`ComfyUI-GGUF`、`ComfyUI-ClipProj`、`ComfyUI-ForceUnloadBeforeDecode`
-- [x] 模型：4B TE + mmproj + 4B 矩阵；8B / 8B-heretic int8 TE + 8B 矩阵；
+- [x] 模型：4B TE（GGUF 单文件，无 mmproj）+ 4B 矩阵；8B / 8B-heretic int8 TE + 8B 矩阵；
       Sulphur Q4_K_M（11,564,180,576 B）；视频 VAE int8（2,811,065,184 B）；音频 VAE fp32
 - [x] `gguf` 包已装进 `.venv`（0.19.0，阿里云镜像；ComfyUI-GGUF 节点依赖）
 - [x] Desktop 启动参数：**每次重启后必须验证 argv**——2026-11-29 出过 UI 填了不写盘、
@@ -103,8 +103,12 @@ Sulphur 3 是**标准非 Turbo 的 H3 fine-tune**，20 步采样范式与 plan1 
 - [x] 首测通过：864×480 / 124 帧 / 20 步 / seed `3538674239439636468` = **315.3 s**，产物正常
 - [x] 首测发现并修复：`ClipProjLoader` 看不到 GGUF → `CLIPLoaderGGUF` + `ClipProjApply`；
       4B `Qwen3_4B` 缺 `preprocess_embed` → `install_video_blocks` 加 `getattr` 跳过；ffmpeg 9.0.2 → 9.1
-- [x] 24 条 API + 24 张 UI 工作流已生成并同步到 `C:\plan4`；通用提交器与 14 个 bat 启动器已就位
-- [x] 8B / 8B-heretic 脚本族 8 个已移植（Sulphur 权重 + int8 VAE + int8 编码器）
+- [x] 24 条 API + 24 张 UI 工作流已生成并同步到 `C:\plan4`
+- [x] bat 按功能分 9 目录（multisegment / ref2va / scenes / scenes_ref / extract_frames /
+      qc_frames / free_vram / clear_history / step0_free），TE 档位用脚本名后缀区分；
+      4B / 8B / 8B-heretic 三档齐全（含 4B ref2va）
+- [x] 各功能目录默认提示词改用 `prompt_s3.json`（S3 结构化 JSON，源出 plan1 对应功能模板）；
+      ref2va / scenes_ref 的 `img/` 已同步参考图 `1_女孩.png`、`2_男孩.png`
 - [x] 用户实测 `workflows/sulphur_t2v_8b_heretic.json` 拖进 Desktop **可跑**（2026-11-26）
 - [x] 20 步实测：**480P × 5 s = 320 s、10 s = 723 s；720P × 5 s = 900 s**（主文档 §9.6）
 - [x] **20 s（481 帧）实测 = 2053 s ≈ 34 min**（参数完整时，与 plan1 2391 s 同量级）；

@@ -279,7 +279,8 @@ def read_text_file(path):
     for enc in ('utf-8-sig', 'utf-8', 'gbk'):
         try:
             with open(path, 'r', encoding=enc) as f:
-                return f.read().strip()
+                text = f.read().strip()
+            return text
         except UnicodeDecodeError:
             continue
     raise RuntimeError('提示词文件编码无法识别（尝试 utf-8/gbk 均失败）')
@@ -379,10 +380,10 @@ def ask_refs():
 
 
 def ask_prompt():
-    txt = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'prompt.txt')
+    txt = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'prompt_s3.json')
     if os.path.exists(txt):
         p = read_text_file(txt)
-        print('发现 prompt.txt，内容如下：')
+        print('发现 prompt_s3.json，内容如下：')
         print('----------------------------------------')
         print(p)
         print('----------------------------------------')

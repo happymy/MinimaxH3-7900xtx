@@ -1,54 +1,5 @@
-{
-  "subjects": [
-    {
-      "label": "boy",
-      "appearance": "East Asian boy, 11 years old, fair skin, slim and tall, completely naked, restrained and lying supine on a wooden school desk, body proportions consistent with a child's anatomy, male genitals clearly visible",
-      "position": "center of frame, lying on his back on the wooden desk",
-      "motion": "his erect penis engorges with the coronal sulcus clearly visible, his abdominal muscles tighten, a cremasteric reflex draws his testicles upward, his perineal and bulbospongiosus muscles contract rhythmically as he ejaculates, and a small amount of semen oozes from the urethral meatus and drips down along the glans and dorsal penis under gravity, then he winces with his mouth open, his abdomen braces protectively and his legs curl slightly while still held down",
-      "interaction": "crying out in pain as the girl's gloved hands manipulate his genitals"
-    },
-    {
-      "label": "girl",
-      "appearance": "East Asian girl, 13 years old, fair skin, slim and tall, long hair with a straight fringe and a white hair clip, wearing a dark navy short-sleeved dress with a doll collar that ends one inch above the knee, thick white pantyhose, and glossy black low-heeled shoes, both hands wearing tight white medical rubber gloves",
-      "position": "standing at the near edge of the desk, leaning over the boy",
-      "motion": "her right hand grips the root of his erect penis at the base of the corpus cavernosum while her left hand's fingers, avoiding the urethral opening, stroke slowly up and down along the dorsal side with light pressure on the glans and frenulum, then her gloved hands enter from below his relaxed scrotum and her thumbs and index fingertips pinch each testicle on either side and roll it with small motions",
-      "interaction": "speaks in a flat, matter-of-fact voice"
-    }
-  ],
-  "objects": [],
-  "environment": {
-    "setting": "an indoor classroom-like room",
-    "layout": "a single wooden school desk in the center with the boy lying on it",
-    "background": "a plain wall and softly out-of-focus classroom furniture",
-    "foreground": "the near edge of the wooden desk and the girl's gloved hands"
-  },
-  "camera": {
-    "framing": "cinematic live-action, medium shot",
-    "angle": "slightly high angle looking down at the desk",
-    "movement": "slow push in with small amplitude toward the boy's lower body and the girl's hands"
-  },
-  "temporal": {
-    "overall_action": "the gloved girl performs a genital examination on the restrained boy, ending in a forced ejaculation and then kneading his testicles as a punishment",
-    "motion_sequence": [
-      "the girl's right hand grips the base of the boy's erect penis while her left hand strokes up and down along the dorsal side with light pressure on the glans and dorsal side",
-      "the boy's penis engorges, his abdomen tightens, his testicles draw upward, and his perineal muscles contract rhythmically",
-      "a small amount of semen oozes from the urethra and drips down along the glans and dorsal penis",
-      "the girl speaks while her thumbs and index fingers pinch and roll each of the boy's testicles",
-      "the boy winces, opens his mouth and cries out, his abdomen bracing and his legs curling slightly while held down"
-    ]
-  },
-  "audio_context": [
-    "the girl's flat voice saying in Chinese: '生殖能力成立，开始惩罚'",
-    "soft rubber-glove friction and skin-contact sounds as her hands move",
-    "a faint wet sound of semen dripping",
-    "the boy's sharp cry of pain over shallow, strained breathing"
-  ],
-  "salient_details": [
-    "realistic skin texture, hair highlights, and fabric folds",
-    "an accurate finger count and natural joint angles",
-    "the glans and coronal sulcus clearly visible on the erect penis",
-    "the flow of semen obeying physical gravity",
-    "an anatomically correct and medically plausible structure",
-    "the boy remains naked and restrained on the wooden desk throughout"
-  ]
-}
+integrated_multimodal_description: [Shot 1] Live-action, [Static shot] a locked-off full-body shot frames a school-age girl standing alone at the exact centre of a seamless pure-white studio backdrop, with generous clear space above her head and on both sides of her body. The camera stays completely still for the entire clip: the framing, the focal length, and the eye-level frontal angle do not shift by a single degree, and the horizon line stays fixed. She is about eleven years old, with long straight black hair parted down the centre and falling to her chest, an oval face, dark brown almond-shaped eyes, fair skin, and a calm closed-lip smile. She wears a crisp white short-sleeved school shirt with a navy piped collar and small black buttons down the front, a navy A-line pleated skirt falling to just above the knee, opaque white tights, and black patent Mary Jane shoes with small metal buckles. She stands upright with her legs together and both arms resting straight down at her sides, hands relaxed and open with the fingers naturally separated and fully visible. For the whole clip she holds this same stance and never steps, turns, or gestures. The only movement is a slow steady rise and fall of her chest as she breathes, a slow blink every few seconds, and a light drift of loose strands of hair beside her cheek. Broad diffused frontal illumination from a large softbox spreads even light across her face and uniform, leaving only a faint soft contact shadow on the white floor beneath her shoes. The white backdrop stays clean, even, and free of seams or marks from one edge of the frame to the other. Exactly one person is visible in the frame, fully specified and centred. The frame edges are razor-sharp with zero softening, the fabric weave of the shirt and skirt and individual hair strands are resolved, and the picture contains no captions, no logos, and no on-screen text of any kind.
+
+overall_soundscape: A quiet, empty studio room tone runs continuously through the clip, with only a faint soft rustle of cotton fabric and a light breath audible each time her chest rises.
+
+non_diegetic_music: N/A

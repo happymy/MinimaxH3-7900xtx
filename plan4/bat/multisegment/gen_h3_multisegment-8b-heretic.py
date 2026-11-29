@@ -1,5 +1,20 @@
 # -*- coding: utf-8 -*-
-"""MiniMax H3 多段视频生成（首尾帧拼接）—— 通过 ComfyUI API。
+"""MiniMax H3 多段视频生成（首尾帧拼接）—— 通过 ComfyUI API。【8B 破限(Heretic)文本编码器版】
+
+与 gen_h3_multisegment.py（4B 版）唯一的差别是文本编码器三件套：
+    qwen3-vl-4b-heretic-Q4_K_M.gguf / krea2 / mmh3-4b-ClipProj-v3.1
+ -> qwen3-vl-8b-heretic-1.3.0_fp8_e4m3fn.safetensors / boogu / mmh3-8b-ClipProj-v3.1
+分辨率、步数、采样器、seed、图结构、FreeVideo 逻辑全部一致，便于单变量对照。
+
+显存（这是 8B 版唯一需要额外留意的地方）:
+    8B(破限版) 编码期峰值约 11-12 GB，4B 约 3.6 GB。8B 与 DiT 绝不能同时驻留，
+    所以两个 ForceUnloadBeforeDecode 节点不是优化而是必需：
+      节点 6  夹在 MiniMaxH3ImageToVideo 的 latent 输出与 SamplerCustomAdvanced 之间
+              —— 采样开始前就把 8B 文本编码器卸掉，给 DiT 腾出整卡
+      节点 12 夹在 SamplerCustomAdvanced 与 VAEDecode/VAEDecodeAudio 之间
+              —— 解码前把 DiT 卸掉
+    段与段之间的 POST /free 同样保留，防止上一段的 8B 权重页残留。
+    24 GB 卡上不要同时开浏览器/其他 GPU 程序。
 
 用法:
     python gen_h3_multisegment.py --prompt "第一段提示词" --segments 3 [--size 864x480 --duration 5 --steps 20 --seed 123]
@@ -34,20 +49,18 @@ API = 'http://127.0.0.1:8188'
 # 本地 API 直连：系统代理 127.0.0.1:26561 不放行 loopback 会回 404；
 # 空 ProxyHandler 同时绕过环境变量与注册表代理，不依赖启动方式。
 OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
-FFMPEG = r'C:\Users\GAME\AppData\Local\Microsoft\WinGet\Packages\Gyan.FFmpeg.Shared_Microsoft.Winget.Source_8wekyb3d8bbwe\ffmpeg-9.1-full_build-shared\bin\ffmpeg.exe'
+FFMPEG = r'C:\Users\GAME\AppData\Local\Microsoft\WinGet\Packages\Gyan.FFmpeg.Shared_Microsoft.Winget.Source_8wekyb3d8bbwe\ffmpeg-9.0.2-full_build-shared\bin\ffmpeg.exe'
 
-# 模型文件（与 molbal_workflows/test 里 t2v/i2v 模板一致）
+# 模型文件（与 molbal_workflows/final/8b 里 t2v/i2v 模板一致）
 GGUF_UNET = 'Sulphur-3-Q4_K_M.gguf'
-CLIP_NAME = 'qwen3-vl-4b-heretic-Q4_K_M.gguf'
-CLIP_TYPE = 'krea2'
-CLIP_PROJ = 'mmh3-4b-ClipProj-v3.1.safetensors'
+CLIP_NAME = 'qwen3-vl-8b-heretic-1.3.0_int8_convrot.safetensors'
+CLIP_TYPE = 'boogu'
+CLIP_PROJ = 'mmh3-8b-ClipProj-v3.1.safetensors'
 VIDEO_VAE = 'minimax_h3_video_vae_int8_convrot.safetensors'
 AUDIO_VAE = 'minimax_h3_audio_vae_fp32.safetensors'
-LORA_NAME = 'minimax_h3_turbo_v4_step600_ema_pruned-adaln-port.safetensors'
-LORA_STRENGTH = 1.0
 
 SEED_DEFAULT = None          # 未指定 seed 时随机生成
-STEPS_DEFAULT = 8            # Turbo LoRA 官方推荐 6–8步，不超过 8
+STEPS_DEFAULT = 20
 DEFAULT_SIZE = (864, 480)   # 480P 16:9，H3 标注 0.4MP 档
 
 
@@ -59,20 +72,16 @@ def frames_for(duration):
 def build_graph(prompt, width, height, length, steps, seed, first_frame=None):
     """构造与 minimax_h3_t2v-gguf 模板同构的 API 图；i>0 时接 LoadImage -> first_frame。"""
     n = {'1': {'class_type': 'UnetLoaderGGUF', 'inputs': {'unet_name': GGUF_UNET}},
-         '1b': {'class_type': 'MiniMaxH3SigmaShift', 'inputs': {
-             'model': ['1', 0], 'shift_video': 12.0, 'shift_audio': 3.0}},
-         '1c': {'class_type': 'LoraLoaderModelOnly', 'inputs': {
-             'model': ['1b', 0], 'lora_name': LORA_NAME, 'strength_model': LORA_STRENGTH}},
-         '2': {'class_type': 'CLIPLoaderGGUF', 'inputs': {'clip_name': CLIP_NAME, 'type': CLIP_TYPE}},
-         '2b': {'class_type': 'ClipProjApply', 'inputs': {'clip': ['2', 0], 'projection': CLIP_PROJ}},
+    '1b': {'class_type': 'MiniMaxH3SigmaShift', 'inputs': {'model': ['1', 0], 'shift_video': 12.0, 'shift_audio': 3.0}},
+         '2': {'class_type': 'ClipProjLoader', 'inputs': {'clip_name': CLIP_NAME, 'type': CLIP_TYPE, 'projection': CLIP_PROJ, 'device': 'cuda:0', 'mode': 'dynamic'}},
          '3': {'class_type': 'VAELoader', 'inputs': {'vae_name': VIDEO_VAE}},
          '4': {'class_type': 'VAELoader', 'inputs': {'vae_name': AUDIO_VAE}},
          '5': {'class_type': 'MiniMaxH3ImageToVideo', 'inputs': {
-             'clip': ['2b', 0], 'vae': ['3', 0],
+             'clip': ['2', 0], 'vae': ['3', 0],
              'prompt': prompt, 'width': width, 'height': height, 'length': length}},
          '6': {'class_type': 'ForceUnloadBeforeDecode', 'inputs': {'latent': ['5', 1]}},
-         '7': {'class_type': 'BasicGuider', 'inputs': {'model': ['1c', 0], 'conditioning': ['5', 0]}},
-         '8': {'class_type': 'BasicScheduler', 'inputs': {'model': ['1c', 0], 'scheduler': 'simple', 'steps': steps, 'denoise': 1}},
+         '7': {'class_type': 'BasicGuider', 'inputs': {'model': ['1b', 0], 'conditioning': ['5', 0]}},
+         '8': {'class_type': 'BasicScheduler', 'inputs': {'model': ['1b', 0], 'scheduler': 'simple', 'steps': steps, 'denoise': 1}},
          '9': {'class_type': 'KSamplerSelect', 'inputs': {'sampler_name': 'euler'}},
          '10': {'class_type': 'RandomNoise', 'inputs': {'noise_seed': seed}},
          '11': {'class_type': 'SamplerCustomAdvanced', 'inputs': {
@@ -223,17 +232,18 @@ def read_prompt_file(path):
     for enc in ('utf-8-sig', 'utf-8', 'gbk'):
         try:
             with open(path, 'r', encoding=enc) as f:
-                return f.read().strip()
+                text = f.read().strip()
+            return text
         except UnicodeDecodeError:
             continue
     raise RuntimeError('prompt.txt 编码无法识别（尝试 utf-8/gbk 均失败）')
 
 
 def ask_prompt():
-    txt = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'prompt.txt')
+    txt = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'prompt_s3.json')
     if os.path.exists(txt):
         p = read_prompt_file(txt)
-        print('发现 prompt.txt，内容如下：')
+        print('发现 prompt_s3.json，内容如下：')
         print('----------------------------------------')
         print(p)
         print('----------------------------------------')
@@ -263,7 +273,7 @@ def ask_size():
 def main():
     ap = argparse.ArgumentParser(description='MiniMax H3 multi-segment video (first-frame chaining) via ComfyUI API')
     ap.add_argument('--prompt', help='提示词（单条，全部段复用）；与 --prompt-file 互斥')
-    ap.add_argument('--prompt-file', help='从文件读提示词（UTF-8/GBK 自动识别，内容整文件为一条）')
+    ap.add_argument('--prompt-file', help='从文件读提示词（.json=S3结构化JSON原样提交；.txt=UTF-8/GBK纯文本）')
     ap.add_argument('--segments', type=int, default=0, help='段落数（默认 1）。提示词整条复用，段数只由本参数决定')
     ap.add_argument('--size', help='宽x高，默认 864x480')
     ap.add_argument('--duration', type=float, default=5)

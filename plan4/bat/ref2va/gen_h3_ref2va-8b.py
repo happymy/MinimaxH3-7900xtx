@@ -1,9 +1,9 @@
 # -*- coding: utf-8 -*-
-"""MiniMax H3 参考图生成视频（ref2va）—— 多段参考图生成 + ffmpeg 拼接。【8B 破限(Heretic)文本编码器版】
+"""MiniMax H3 参考图生成视频（ref2va）—— 多段参考图生成 + ffmpeg 拼接。【8B 文本编码器版】
 
 与 gen_h3_ref2va.py（4B 版）唯一的差别是文本编码器三件套：
     qwen3-vl-4b-heretic-Q4_K_M.gguf / krea2 / mmh3-4b-ClipProj-v3.1
- -> qwen3-vl-8b-heretic-1.3.0_fp8_e4m3fn.safetensors / boogu / mmh3-8b-ClipProj-v3.1
+ -> qwen3vl_8b_fp8_scaled.safetensors / boogu / mmh3-8b-ClipProj-v3.1
 ref2va 段 0 与 fl2va 段 i>0 两张图共用同一组常量，两张图同步切到 8B。
 分辨率、步数、采样器、seed、拼接逻辑全部一致，便于单变量对照。
 
@@ -13,7 +13,7 @@ ref2va 段 0 与 fl2va 段 i>0 两张图共用同一组常量，两张图同步�
     提示词走语言侧 -> 语义路径升精度，这正是 ref2va/r2v 主力档。
 
 显存:
-    8B(破限版) 编码期峰值约 11-12 GB（4B 约 3.6 GB）。8B 与 DiT 不能同时驻留，
+    8B 编码期峰值约 11-12 GB（4B 约 3.6 GB）。8B 与 DiT 不能同时驻留，
     所以两个 ForceUnloadBeforeDecode 节点是必需而非优化：
       节点 6  在 latent 输出与 SamplerCustomAdvanced 之间 -> 采样前卸 8B
       节点 12 在 SamplerCustomAdvanced 与解码之间         -> 解码前卸 DiT
@@ -68,7 +68,7 @@ FFMPEG = r'C:\Users\GAME\AppData\Local\Microsoft\WinGet\Packages\Gyan.FFmpeg.Sha
 
 GGUF_REF2VA = 'Sulphur-3-Q4_K_M.gguf'   # 段 0：参考图生成
 GGUF_FL2VA = 'Sulphur-3-Q4_K_M.gguf'     # 段 i>0：上一段末帧首帧续接
-CLIP_NAME = 'qwen3-vl-8b-heretic-1.3.0_int8_convrot.safetensors'
+CLIP_NAME = 'qwen3vl_8b_int8_convrot.safetensors'
 CLIP_TYPE = 'boogu'
 CLIP_PROJ = 'mmh3-8b-ClipProj-v3.1.safetensors'
 VIDEO_VAE = 'minimax_h3_video_vae_int8_convrot.safetensors'
@@ -259,7 +259,8 @@ def read_prompt_file(path):
     for enc in ('utf-8-sig', 'utf-8', 'gbk'):
         try:
             with open(path, 'r', encoding=enc) as f:
-                return f.read().strip()
+                text = f.read().strip()
+            return text
         except UnicodeDecodeError:
             continue
     raise RuntimeError('提示词文件编码无法识别（尝试 utf-8/gbk 均失败）')
@@ -272,10 +273,10 @@ def tag_line(refs):
 def ask_prompt(tags=''):
     if tags:
         print('参考图标签（复制进提示词即可引用，顺序见上）：%s' % tags)
-    txt = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'prompt.txt')
+    txt = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'prompt_s3.json')
     if os.path.exists(txt):
         p = read_prompt_file(txt)
-        print('发现 prompt.txt，内容如下：')
+        print('发现 prompt_s3.json，内容如下：')
         print('----------------------------------------')
         print(p)
         print('----------------------------------------')

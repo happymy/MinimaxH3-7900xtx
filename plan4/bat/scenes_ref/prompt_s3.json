@@ -1,0 +1,131 @@
+{
+  "subjects": [
+    {
+      "label": "school-age girl",
+      "appearance": "the school-age girl in <Picture 1>, with long straight black hair parted down the centre and falling to her chest, an oval face, dark brown almond-shaped eyes, fair skin, and a calm closed-lip smile, wearing a crisp white short-sleeved school shirt with a navy piped collar and small black buttons, a navy A-line pleated skirt to just above the knee, opaque white tights, and black patent Mary Jane shoes with small metal buckles.",
+      "position": "",
+      "motion": "",
+      "interaction": ""
+    },
+    {
+      "label": "school-age boy",
+      "appearance": "the school-age boy in <Picture 2>, with short textured black hair and a side-swept fringe, a round face, dark brown eyes, fair skin, and a broad toothy smile, wearing a crisp white short-sleeved button-up school shirt with a small navy shield emblem on the left chest pocket, navy shorts to just above the knee with an elastic waist, dark ankle socks, and white sneakers with grey and black trim.",
+      "position": "",
+      "motion": "",
+      "interaction": ""
+    },
+    {
+      "label": "the seamless pure-white studio backdrop ",
+      "appearance": "the seamless pure-white studio backdrop shared by <Picture 1> and <Picture 2>, a clean even white sweep with no props, markings, or visible seams.",
+      "position": "",
+      "motion": "",
+      "interaction": ""
+    }
+  ],
+  "objects": [],
+  "environment": {
+    "setting": "Broad diffused frontal illumination from a large softbox spreads even light across both faces and uniforms, leaving only faint soft contact shadows on the white floor beneath their shoes. The white backdrop stays clean and even from one edge of the frame to the other.",
+    "layout": "",
+    "background": "",
+    "foreground": ""
+  },
+  "camera": {
+    "framing": "The target video is a live-action studio school-portrait shot in a clean, high-key photographic style with even, readable light and a white-and-navy palette.",
+    "angle": "",
+    "movement": "[Shot 1] [Static shot] A locked-off full-body shot frames <Subject 1> and <Subject 2> standing side by side at the centre of <Subject 3>, the seamless pure-white studio backdrop, with clear space above their heads and on both sides. The camera stays completely still for the entire clip: the framing, the focal length, and the eye-level frontal angle do not shift by a single degree. <Subject 2> lifts his left hand out to shoulder height with the palm facing the lens, then moves that raised hand side to side in a slow, even wave, and holds the hand up at the end of the clip."
+  },
+  "temporal": {
+    "overall_action": "[reference generation] The target video opens on <Subject 1> and <Subject 2> standing side by side and facing the camera in <Subject 3>, keeps the camera completely still, and shows <Subject 2> raising one hand into a slow wave that he holds to the end while <Subject 1> stands still beside him.",
+    "motion_sequence": [
+      "On the left of the frame, <Subject 1>, the girl with long straight black hair parted down the centre, an oval face, dark brown almond-shaped eyes, fair skin, and a calm closed-lip smile, stands upright with her legs together and both arms resting straight down at her sides, in her crisp white short-sleeved school shirt with a navy piped collar, her navy A-line pleated skirt, opaque white tights, and black patent Mary Jane shoes.",
+      "On the right of the frame, <Subject 2>, the boy with short textured black hair and a side-swept fringe, a round face, dark brown eyes, fair skin, and a broad toothy smile, stands upright in his crisp white short-sleeved button-up shirt bearing a small navy shield emblem on the left chest pocket, his navy shorts, dark ankle socks, and white sneakers.",
+      "<Subject 1> keeps both arms straight down and does not move them.",
+      "Neither child steps or turns, and their feet stay planted."
+    ]
+  },
+  "audio_context": [
+    "A quiet, empty studio room tone runs continuously, with a faint soft swish of the boy's shirt sleeve during the wave and two light breaths each time their chests rise."
+  ],
+  "salient_details": [
+    "Exactly two people are visible in the frame, both fully specified.",
+    "The frame edges are razor-sharp with zero softening, the cotton weave of both shirts and individual hair strands are resolved, and the picture contains no captions, no logos, and no on-screen text of any kind.",
+    "<Subject 1> (appears in [Shot 1]): fully_preserved - her centre-parted long black hair, oval face, dark brown almond eyes, fair skin, closed-lip smile, white shirt with navy piped collar, navy pleated skirt, white tights, and black patent Mary Jane shoes are all retained.",
+    "<Subject 2> (appears in [Shot 1]): fully_preserved - his short textured black hair with side-swept fringe, round face, dark brown eyes, broad toothy smile, white short-sleeved shirt with the navy shield emblem, navy shorts, dark ankle socks, and white sneakers are all retained.",
+    "<Subject 3> (appears in [Shot 1]): fully_preserved - the clean, even, seamless white backdrop is retained without props or seams."
+  ]
+}
+###
+{
+  "subjects": [
+    {
+      "label": "main subject",
+      "appearance": "The girl on the left has long straight black hair parted down the centre, an oval face, dark brown almond-shaped eyes, fair skin, and wears a crisp white short-sleeved school shirt with a navy piped collar, a navy A-line pleated skirt to just above the knee, opaque white tights, and black patent Mary Jane shoes. The boy on the right has short textured black hair with a side-swept fringe, a round face, dark brown eyes, fair skin, and wears a crisp white short-sleeved button-up school shirt with a small navy shield emblem on the left chest pocket, navy shorts, dark ankle socks, and white sneakers with grey and black trim.",
+      "position": "",
+      "motion": "",
+      "interaction": ""
+    }
+  ],
+  "objects": [],
+  "environment": {
+    "setting": "The girl on the left has long straight black hair parted down the centre, an oval face, dark brown almond-shaped eyes, fair skin, and wears a crisp white short-sleeved school shirt with a navy piped collar, a navy A-line pleated skirt to just above the knee, opaque white tights, and black patent Mary Jane shoes. The boy on the right has short textured black hair with a side-swept fringe, a round face, dark brown eyes, fair skin, and wears a crisp white short-sleeved button-up school shirt with a small navy shield emblem on the left chest pocket, navy shorts, dark ankle socks, and white sneakers with grey and black trim. The girl turns her head to her right to look at the boy and holds a calm, warm smile toward him for the rest of the clip, while the boy lowers his raised hand back to his side and turns his head slightly toward her. Broad diffused frontal illumination from a large softbox spreads even light across both faces and uniforms, leaving only faint soft contact shadows on the white floor.",
+    "layout": "",
+    "background": "",
+    "foreground": ""
+  },
+  "camera": {
+    "framing": "[Shot 1] Live-action, 3D CG, a full-body shot holds on the two school-age children standing side by side in front of a seamless pure-white studio backdrop.",
+    "angle": "",
+    "movement": "The camera holds a static shot at eye level throughout, with the framing and focal length completely locked."
+  },
+  "temporal": {
+    "overall_action": "[Shot 1] Live-action, 3D CG, a full-body shot holds on the two school-age children standing side by side in front of a seamless pure-white studio backdrop.",
+    "motion_sequence": [
+      "Both children keep their feet planted and never step."
+    ]
+  },
+  "audio_context": [
+    "A quiet, empty studio room tone runs continuously, with a faint soft rustle of cotton as the two children turn their heads and two light breaths each time their chests rise."
+  ],
+  "salient_details": [
+    "Exactly two people are visible in the frame, both fully specified.",
+    "The frame edges are razor-sharp with zero softening, the cotton weave of both shirts and individual hair strands are resolved, and the picture contains no captions, no logos, and no on-screen text of any kind."
+  ]
+}
+###
+{
+  "subjects": [
+    {
+      "label": "main subject",
+      "appearance": "The girl on the left has long straight black hair parted down the centre, an oval face, dark brown almond-shaped eyes, fair skin, and wears a crisp white short-sleeved school shirt with a navy piped collar, a navy A-line pleated skirt to just above the knee, opaque white tights, and black patent Mary Jane shoes. The boy on the right has short textured black hair with a side-swept fringe, a round face, dark brown eyes, fair skin, and wears a crisp white short-sleeved button-up school shirt with a small navy shield emblem on the left chest pocket, navy shorts, dark ankle socks, and white sneakers with grey and black trim.",
+      "position": "",
+      "motion": "",
+      "interaction": ""
+    }
+  ],
+  "objects": [],
+  "environment": {
+    "setting": "The girl on the left has long straight black hair parted down the centre, an oval face, dark brown almond-shaped eyes, fair skin, and wears a crisp white short-sleeved school shirt with a navy piped collar, a navy A-line pleated skirt to just above the knee, opaque white tights, and black patent Mary Jane shoes. The boy on the right has short textured black hair with a side-swept fringe, a round face, dark brown eyes, fair skin, and wears a crisp white short-sleeved button-up school shirt with a small navy shield emblem on the left chest pocket, navy shorts, dark ankle socks, and white sneakers with grey and black trim. They turn their heads toward each other and share a calm, warm smile, holding that turned-head smiling pose unchanged to the end of the clip, with only a slow steady rise and fall of their chests as they breathe and a light drift of loose hair strands beside their cheeks. Broad diffused frontal illumination from a large softbox spreads even light across both faces and uniforms, leaving only faint soft contact shadows on the white floor.",
+    "layout": "",
+    "background": "",
+    "foreground": ""
+  },
+  "camera": {
+    "framing": "[Shot 1] Live-action, 3D CG, a full-body shot holds on the two school-age children standing side by side in front of a seamless pure-white studio backdrop.",
+    "angle": "",
+    "movement": "The camera holds a static shot at eye level throughout, with the framing and focal length completely locked."
+  },
+  "temporal": {
+    "overall_action": "[Shot 1] Live-action, 3D CG, a full-body shot holds on the two school-age children standing side by side in front of a seamless pure-white studio backdrop.",
+    "motion_sequence": [
+      "Both children stand upright with a small even gap between them and both arms resting straight down at their sides.",
+      "Their feet stay planted and neither of them steps."
+    ]
+  },
+  "audio_context": [
+    "A quiet, empty studio room tone runs continuously, with two light breaths audible each time their chests rise and a faint soft rustle of cotton as their heads turn."
+  ],
+  "salient_details": [
+    "Exactly two people are visible in the frame, both fully specified.",
+    "The frame edges are razor-sharp with zero softening, the cotton weave of both shirts and individual hair strands are resolved, and the picture contains no captions, no logos, and no on-screen text of any kind."
+  ]
+}

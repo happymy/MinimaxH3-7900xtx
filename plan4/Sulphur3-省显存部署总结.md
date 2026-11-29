@@ -65,13 +65,15 @@ Desktop 实际用 `ComfyUI\.venv\Scripts\python.exe` 跑内核（启动日志已
 |---|---|---:|---|---|
 | DiT | `diffusion_models/Sulphur-3-Q4_K_M.gguf` | 11,564,180,576 | `Abiray/Sulphur-3-GGUF`（hf-mirror） | 已就位 |
 | TE | `text_encoders/qwen3-vl-4b-heretic-Q4_K_M.gguf` | 2,497,281,696 | plan1 复制 | 已就位 |
-| 视觉塔 | `text_encoders/qwen3-vl-4b-heretic.mmproj-f16.gguf` | 836,180,704 | plan1 复制 | 已就位 |
 | 投影矩阵 | `clip_projections/mmh3-4b-ClipProj-v3.1.safetensors` | 26,256,128 | plan1 复制 | 已就位 |
 | 视频 VAE | `vae/minimax_h3_video_vae_int8_convrot.safetensors` | 2,811,065,184 | `Comfy-Org/MiniMax-H3`（hf-mirror） | 已就位 |
 | 音频 VAE | `vae/minimax_h3_audio_vae_fp32.safetensors` | 605,254,808 | plan1 复制 | 已就位 |
 | 8B TE | `text_encoders/qwen3vl_8b_int8_convrot.safetensors` | 9,350,798,360 | plan3 复制 | 已就位 |
 | 8B heretic TE | `text_encoders/qwen3-vl-8b-heretic-1.3.0_int8_convrot.safetensors` | 10,979,853,342 | plan3 复制 | 已就位 |
 | 8B 投影 | `clip_projections/mmh3-8b-ClipProj-v3.1.safetensors` | 41,990,896 | plan1 复制 | 已就位 |
+
+4B TE 走 `CLIPLoaderGGUF` 单文件加载，24 条工作流均未引用 mmproj；2026-11-29 已删除视觉塔
+`qwen3-vl-4b-heretic.mmproj-f16.gguf`（省 836 MB）。
 
 **为什么不去 32B**：Sulphur 官方推荐 Qwen3-VL-32B（Q4 GGUF 14.6 GB / NVFP4 15.7 GB / INT8 27.1 GB），
 24 GB 卡同时装 32B TE + 11.6 GB DiT 不可能。ClipProj 的 4B/8B 投影是本机唯一可行路径；
