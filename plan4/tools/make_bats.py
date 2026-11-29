@@ -44,7 +44,10 @@ def main():
             f"rem {desc}",
             f"rem 双击=默认参数；命令行可加参数，例：{stem} --size 1280x720 --steps 8",
             f'cd /d "{RUNTIME_BAT}"',
-            f'"{PY}" {name} %*',
+            f'set "PY={PY}"',
+            'if not exist "%PY%" set "PY=C:\\plan4\\plan4\\ComfyUI\\.venv\\Scripts\\python.exe"',
+            'if not exist "%PY%" (echo [ERROR] python.exe not found & pause & exit /b 1)',
+            f'"%PY%" {name} %*',
             "pause",
         ]
         with open(os.path.join(SRC_BAT, stem + ".bat"), "w", encoding="utf-8") as f:
