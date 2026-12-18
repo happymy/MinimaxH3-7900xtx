@@ -4,8 +4,13 @@
 
 > **现状（2026-11-12 起重写；2026-12-18 补 plan4）**：H3 主线已从「旧 portable 环境」换成
 > **Comfy Desktop 新环境**。现行文档：**`plan3/`** = HyperFlow H3 Flash（14B 蒸馏加速版，GGUF）+ Qwen3-VL-8B + ClipProj 的快档；
-> **`plan4/`** = Sulphur 3 独立环境（`C:\plan4`，ComfyUI 0.49.2，长片档 `long/`：4 任务 t2v/i2v/flf2v/ref2v × Turbo 8 步 / 标准 20 步 × 480P 447 帧 / 720P 192 帧，共 16 条 API + 16 张 UI）。
+> **`plan4/`** = Sulphur 3 独立环境（`C:\plan4`，ComfyUI 0.49.2）。
+> `plan4/long/`（分支 **`plan4-long`**）是**试验性质**的长片档：4 任务 t2v/i2v/flf2v/ref2v × Turbo 8 步 / 标准 20 步 × 480P 447 帧 / 720P 192 帧，共 16 条 API + 16 张 UI；
+> 只有部分档位实跑验证，不作为稳定主线；生产 / 复现仍照 `plan3/` 的快档。
 > `plan/`、`plan2/` 是旧 portable 环境的资产，**已废弃**，只留作历史对照。
+>
+> 当前分支 `plan4-long` 与 `plan4` 的差异见下方「当前分支 `plan4-long`（试验性长片档）与 `plan4` 的差异」；
+> 分支关系为 fast-forward（`plan4` 是 `plan4-long` 的祖先），旧 `plan4` 工作流与脚本仍保留并兼容。
 >
 > ### ✅ 强烈建议：换机 / 重装 / 复现，一律照 `plan3/` 的部署方式
 >
@@ -22,11 +27,22 @@
 
 | 目录 | 内容 | 状态 |
 |---|---|---|
-| **`plan3/`** | **现行**。新环境（ComfyUI 0.45.2 / ROCm 7.14）的 H3 全部资产：部署总结、工作流工具、11 条 API 工作流、UI 工作流镜像（`molbal_workflows/`）、bat 脚本族、提示词规则 | ✅ 现行（快档） |
-| **`plan4/`** | **现行**。Sulphur 3 独立环境 `C:\plan4`（ComfyUI 0.49.2 / ROCm 7.14）：20 步 / Turbo 8 步、480P 447 帧 / 720P 192 帧不交换长片档（`long/` 16 条：4 任务 × 2 步数档 × 2 预设）、`0.49.2-性能测试-2026-12-18.md`、测试台 `bench/` | ✅ 现行（长片档 / 去审查） |
+| **`plan3/`** | **现行主线**。新环境（ComfyUI 0.45.2 / ROCm 7.14）的 H3 全部资产：部署总结、工作流工具、11 条 API 工作流、UI 工作流镜像（`molbal_workflows/`）、bat 脚本族、提示词规则 | ✅ 现行（快档，已实测） |
+| **`plan4/`** | Sulphur 3 独立环境 `C:\plan4`（ComfyUI 0.49.2 / ROCm 7.14）：原 plan4 工作流/脚本（短档，24 条）+ 试验性长片档 `long/`（16 条 API + 16 张 UI：4 任务 × 2 步数档 × 2 预设）、`0.49.2-性能测试-2026-12-18.md`、测试台 `bench/` | 🧪 **试验**（长片档 / 去审查，仅部分实跑） |
 | `plan2/` | Qwen-Image 2.1 生图线（与 H3 无关，同机另一条线） | 旧环境，已废弃 |
 | `plan/` | 旧 portable 环境（0.39.x，原生 H3 20 步）全部资产；根目录旧版 README 已归档到 `plan/归档/README-portable-0.39-旧版.md` | 旧环境，已废弃 |
 | `src/` | infinite-creation 等下游接入配置（`config.json` 的 workflow key 未变，换的是 specs 里的 sourceFile） | 已随新工作流对齐 |
+
+### 当前分支 `plan4-long`（试验性长片档）与 `plan4` 的差异
+
+当前分支就是 `plan4-long`，**试验性质**：在 `plan4` 既有环境与脚本之上试 0.49.2 长片档，不保证稳定，也不替代 `plan3` 主线。
+
+- **分支历史**：`plan4-long` = `plan4`（`0b71b48`）+ 12 个提交，纯 fast-forward；`plan4` 无独有提交。旧 `plan4/API_workflows/`（24 条）与 `plan4/workflows/` 未改，短档仍可用。
+- **新增目录 `plan4/long/`**：16 条 API + 16 张 UI 长片工作流（4 任务 `t2v`/`i2v`/`flf2v`/`ref2v` × Turbo 8 步 / 标准 20 步 × `480p447` / `720p192`），带 `MiniMaxH3ContextWindows`；`make_long.py`、`run_long.py`、16 个专用 bat + `make_bats.py`、`README.md`；已同步实机 `C:\plan4\long\`。
+- **新增 `plan4/bench/`**：0.49.2 性能测试台（`monitor.ps1`、`start_comfy.ps1`、`run_bench.ps1`、`run_case.py`、`summarize.ps1`）与 `results/` 实测数据（A1–H3 等）；报告 `plan4/0.49.2-性能测试-2026-12-18.md`。
+- **启动参数差异（B 配置）**：去 `--reserve-vram 6`；`--enable-dynamic-vram`、`--disable-pinned-memory`、`--fp16-intermediates`、`--disable-smart-memory`、`--cache-none`、`--use-ck-attention`，并带 `--preview-method auto`（采样预览显示在自定义采样器 `SamplerCustomAdvanced` 节点上，不是 `SaveVideo`）；bench 测试台固定 `--preview-method none` 排除干扰。
+- **step0**：0.49.2 原版已无旧钩子，**不装、不移植**；当前不交换路线靠去 `--reserve-vram 6` + ContextWindows，不依赖卸载。
+- **验证范围（试验）**：已实测 480P 447 帧 turbo 8 步成片 606.2 s（H3）、720P 192 帧 641.6 s（G2，未见成片记录）；20 步耗时 ~1352 / ~1484 s 为外推未实测，6 步不支持；`flf2v` 非 turbo 480p447 仅 1 步冒烟通过；接缝画质待人工看片。越界 464 / 226 帧即 `loaded partially`。
 
 ---
 

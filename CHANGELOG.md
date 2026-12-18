@@ -37,6 +37,10 @@
 - 文档同步：`启动参数速查.md`（§0 表、§3 现行参数、§4 参数说明）、`plan4/long/README.md`、`plan4/Sulphur3-省显存部署总结.md`（顶部、§3、§10）、`plan4/README.md`（§4 实测、§6 边界）、`plan4/0.49.2-性能测试-2026-12-18.md` §2.8、`实测总清单-长度耗时显存墙.md` §3.4、`plan4/bench/README.md`；`C:\plan4\long\README.md` 已同步。
 - 本机 `C:\Users\GAME\AppData\Roaming\Comfy Desktop\installations.json` 的 plan4 `launchArgs` 已追加 `--preview-method auto`，进程命令行已确认生效（下文“launchArgs 未改”为当日更早状态）。
 
+### 主分支 README 更新（试验性长片档）
+- `master` 快进到 `plan4-long`（`ef798b7`，纯 fast-forward）；
+- 根 `README.md` 标明当前分支 `plan4-long` / `plan4/long/` 为**试验性质**（仅部分实跑，不作稳定主线，`plan3/` 恢复为现行主线）；新增「当前分支 `plan4-long` 与 `plan4` 的差异」：分支关系（plan4 为祖先）、新增 `plan4/long/` 与 `plan4/bench/`、B 配置启动参数差异（去 `--reserve-vram 6`，带 `--preview-method auto`）、step0 不装/不移植、验证范围与越界；旧 `plan4/API_workflows`、`plan4/workflows` 保持未改、短档兼容。
+
 ### 未改动
 - 仓库内既有 plan1–4 脚本、工作流、`API_workflows/sulphur_t2v_8b_heretic_turbo.json` 均未改。
 - Comfy Desktop launchArgs 的 `--reserve-vram 6` 删除与 `--preview-method auto` 追加均由用户在 Desktop 手动完成，脚本/工作流未改。
