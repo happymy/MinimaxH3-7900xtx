@@ -22,6 +22,7 @@
 - `plan4/long/` bat 补齐：新增 `make_bats.py`（无需 ComfyUI，可重复运行），生成 16 个专用入口 `run_<task>_<turbo|20step>_<480p447|720p192>.bat`（固定 preset/task/steps、透传 `%*`，UTF-8 无 BOM + CRLF）；通用 `run_long.bat` 保留；已同步到 `C:\plan4\long\`。
 - step0 现状核实：0.49.2 下 `step0_free.py --status` = `hook: not installed | flag: 0 (OFF)`；当前 `latent_preview.py`、`.0.49.2.bak`、`.step0free.bak` 哈希一致（均无钩子，`.step0free.bak` 是 11/29 已 revert 版）；`--install` 锚点 `preview_bytes = None` 仍在（1 处）可重装但 0.49.2 未实测；`ComfyUI-ForceUnloadBeforeDecode` 节点仍可用。已修正 `plan4/README.md`、报告 §2.7、`启动参数速查.md` 中“备份可回滚/可装回”的旧表述。
 - 文档对齐（long 补齐后）：根 `README.md`、`plan4/README.md`、`plan4/Sulphur3-省显存部署总结.md`、`plan4/0.49.2-性能测试-2026-12-18.md`（§2.8 生产档矩阵与 §4 未验证/冒烟）、`启动参数速查.md`、`实测总清单-长度耗时显存墙.md`、`plan4/bat/run_turbo_tests.md`、`plan4/bench/README.md`、`plan4/long/README.md` 统一为 4 任务 × turbo 8 步 / 标准 20 步 × 2 预设 = 16 条，20 步耗时 ~1352 / ~1484 s 标为外推未实测；`C:\plan4\long\` 与 `C:\plan4\bat\run_turbo_tests.md` 同步。
+- 6/8/20 步耗时预测写入 `plan4/0.49.2-性能测试-2026-12-18.md` §2.8（新增预测表：固定开销 480P 94.1 s / 720P 80.1 s，s/it 62.88 / 70.19；6 步外推 471 / 501 s、8 步实测 606.2 / 641.6 s、20 步外推 1352 / 1484 s；6 步 `run_long.py --steps` 不支持且 turbo 按 8 步蒸馏、画质未验）及 §4，并同步 `plan4/long/README.md`、`plan4/README.md`、`plan4/Sulphur3-省显存部署总结.md`、`启动参数速查.md`、`实测总清单-长度耗时显存墙.md`；`C:\plan4\long\README.md` 已同步。
 
 ### 变更（仅本机 ComfyUI 环境，不在本仓库）
 - `C:\plan4\plan4\ComfyUI\latent_preview.py` 升级为 0.49.2 原版（旧 step0 补丁被覆盖）；备份 `latent_preview.py.0.49.2.bak`、`latent_preview.py.step0free.bak`；`user\step0-flag.txt` 由 1 改为 0。
