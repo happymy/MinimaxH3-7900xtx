@@ -47,7 +47,7 @@
 | `bat\gen_extract_frames.py` | 抽帧工具（ffmpeg 路径已修为 9.1） |
 | `bat\gen_h3_qc_frames.py` | 帧质检工具（ffmpeg 路径已修为 9.1） |
 | `bat\free_vram.py` | `/free` 显存释放工具 |
-| `bat\step0_free.py` / `.bat` | step0 卸 DiT **flag 开关**：钩子 `--install` 装一次（重启一次），之后双击=开 / `--off`=关 / `--status`=查，改文件即生效不用重启（0.49.2 起不移植，见 §6） |
+| `bat\step0_free.py` / `.bat` | step0 卸 DiT **flag 开关**：钩子 `--install` 装一次（重启一次），之后双击=开 / `--off`=关 / `--status`=查，改文件即生效不用重启。**0.49.2 当前未安装（`hook: not installed`，flag=0）且不移植**；锚点仍在、`--install` 可重装但 0.49.2 未实测，见 §6 |
 | `long\` | **长片档（0.49.2 起，单独一套）**：4 任务（t2v/i2v/flf2v/ref2v）× turbo 8 步 / 标准 20 步 × 480P 447 帧 / 720P 192 帧共 16 条 API + 16 张 UI 工作流，`make_long.py` 生成器，`run_long.py` / `.bat` 通用提交器，`make_bats.py` 生成 16 个专用 `run_<task>_<turbo\|20step>_<preset>.bat`；见 `long\README.md` |
 
 **4 条任务与原生节点**：
@@ -157,7 +157,7 @@ H3 用三段式（`integrated_multimodal_description` 等）；社区没有 Sulp
   plan1 的 `preview_watch` 补丁未移植（不需要，新版自带预览）。
   step0 卸载钩子在 0.49.2 升级时被原版覆盖，**不移植**（0.49.2 原版 `latent_preview.py` 已无钩子）；
   当前「不交换」路线（去 `--reserve-vram 6` + ContextWindows）不靠卸载防爆。旧 flag 机制只在旧内核有效，
-  备份 `latent_preview.py.step0free.bak` 可回滚。详见 `0.49.2-性能测试-2026-12-18.md` §2.7。
+  **现状（2026-12-18 核实）**：`step0_free.py --status` = `hook: not installed | flag: 0 (OFF)`；当前 `latent_preview.py`、`latent_preview.py.0.49.2.bak`、`latent_preview.py.step0free.bak` 三份哈希一致（均无钩子，`.step0free.bak` 是 11/29 已 revert 的版本，不能用来装回钩子）。`--install` 的锚点 `preview_bytes = None` 仍在（1 处），执行会先把当前原版备份为 `.step0free.bak` 再插钩子，可重装但未在 0.49.2 实测；`ComfyUI-ForceUnloadBeforeDecode` 节点（解码前 `unload_all_models`）仍可用，属于另一机制。详见 `0.49.2-性能测试-2026-12-18.md` §2.7。
 - **0.49.2 不交换边界（ContextWindows 档，B 配置启动参数）**：
   480P **447 帧（18.62 s，turbo 8 步成片 H3 实测 606.2 s）**；720P **192 帧（8.0 s，实测 641.6 s）**；
   下一档 464 帧 / 226 帧即 `loaded partially`（offload 103.7 / 1602 MB）。生产档见 `long\README.md`（4 任务 × turbo 8 步 / 标准 20 步 × 2 预设 = 16 条）。
