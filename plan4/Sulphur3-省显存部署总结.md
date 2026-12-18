@@ -1,5 +1,7 @@
 # Sulphur 3 省显存部署总结（plan4）
 
+> **2026-12-18 更新（ComfyUI 0.49.2）**：环境已升级到 0.49.2；启动参数改为 §3 的 B 配置（去掉 `--reserve-vram 6`，显式带 `--enable-dynamic-vram --disable-pinned-memory`）；480P/720P 不交换边界实测 **447 帧（18.62 s，8 步成片 H3 实测 606.2 s）/ 192 帧（8.0 s，641.6 s）**（Turbo 8 步 + ContextWindows）；旧 step0 钩子不移植。详见 `0.49.2-性能测试-2026-12-18.md` 与 §10，生产档 `long\`（16 条：4 任务 t2v/i2v/flf2v/ref2v × turbo 8 步 / 标准 20 步 × 2 预设）。后文 §3/§9 的 0.46.3 环境与 226/90 帧上限是 2026-11-29 历史记录。
+
 ## 1. 目标
 
 在独立的 `C:\plan4` 环境部署 **SulphurAI/Sulphur-3**，尽量压低 24 GB 卡（7900XTX）的显存占用，
@@ -39,24 +41,31 @@
 | Python | 3.13.12（`.venv`） |
 | torch | 2.12.0+rocm7.14.0 |
 | torchvision / torchaudio | 0.27.0 / 2.11.0+rocm7.14.0 |
-| 内核基线 | manifest 声明 v0.42.1（`63be2f9b`），实机 `comfyui_version.py` = **0.46.3** |
-| comfy-kitchen / comfy-aimdo | 0.2.41 / 0.6.0（`.launcher\snapshots` 实机记录；manifest 基线为 0.2.39 / 0.5.6） |
+| 内核基线 | manifest 声明 v0.42.1（`63be2f9b`），2026-11-26 实机 `comfyui_version.py` = 0.46.3；**2026-12-18 升级为 0.49.2**（见 §10） |
+| comfy-kitchen / comfy-aimdo | 0.2.41 / 0.6.0（0.46.3 时；manifest 基线 0.2.39 / 0.5.6）；**0.49.2 起 0.2.44 / 0.6.2** |
 | 模型根目录 | `C:\plan4\plan4\ComfyUI\models`（原生，不用 Desktop 的 Shared yaml） |
 
-**用 Comfy Desktop 启动器启动**（不是命令行直跑 `main.py`），在 Desktop 的启动参数框填：
+**用 Comfy Desktop 启动器启动**（不是命令行直跑 `main.py`），在 Desktop 的启动参数框填推荐参数。
 
+**2026-12-18 起（ComfyUI 0.49.2）B 配置**：
+```
+--enable-dynamic-vram --disable-pinned-memory --fp16-intermediates --disable-smart-memory --cache-none --use-ck-attention
+```
+（`--preview-method auto` 可保留，latent2rgb 缩略图不占权重显存；**不要 `--reserve-vram 6`**。）
+0.49.2 实测：去掉 `--reserve-vram 6` 让 usable 14,738.50 → 20,182.50 MB；`--disable-pinned-memory` 保留（pinned 无收益且 RAM 更紧）；关 CK 慢约 70%。见 `0.49.2-性能测试-2026-12-18.md`。
+
+**历史（2026-11-26，0.46.3 内核）**：启动参数为
 ```
 --enable-manager --use-ck-attention --preview-method auto \
 --disable-smart-memory --cache-none --fp16-intermediates
 ```
+- 当时**不加** `--enable-dynamic-vram`：ROCm 7.14+ 已默认开启（plan3 §3 实测）。
+- 当时**不加** `--fast-disk` / `--reserve-vram` / `--disable-pinned-memory`：plan3 实测后两条会把 usable 从 15,299 MB 压到 9,634 MB；0.49.2 起改为显式带 `--enable-dynamic-vram --disable-pinned-memory`。
 
 Desktop 实际用 `ComfyUI\.venv\Scripts\python.exe` 跑内核（启动日志已确认）。
 `ComfyUI-GGUF` 依赖的 `gguf` 包原先缺失，已装进该 `.venv`：**gguf 0.19.0**
 （清华镜像 403，改用阿里云镜像 `https://mirrors.aliyun.com/pypi/simple/`）。
 
-- **不加** `--enable-dynamic-vram`：ROCm 7.14+ 已默认开启（plan3 §3 实测）。
-- **不加** `--fast-disk` / `--reserve-vram` / `--disable-pinned-memory`：plan3 实测后两条会把
-  usable 从 15,299 MB 压到 9,634 MB。
 - `--preview-method auto` 落到 latent2rgb 缩略图，对 latent 做小矩阵乘，不占权重显存。
 
 ## 4. 模型清单（全部落在 `models\` 对应子目录）
@@ -347,6 +356,8 @@ seed `3538674239439636468`、长提示词、step0 钩子当时已装（现已 re
 当前 **flag=0（关）**；双击 `step0_free.bat` 开、`--off` 关，改文件下一个任务生效不用重启。
 **用户明确**：step0 卸载是防爆显存卡死，不是提速——短片 +15 s 的对照不能否定长片价值。
 
+> **2026-12-18 更新（0.49.2）**：上表 226/90 帧「再长爆」是 0.46.3 旧口径（无 ContextWindows、带 `--reserve-vram 6`）；0.49.2 + B 配置 + ContextWindows 下不交换边界为 480P **447 帧（18.62 s，8 步成片实测 606.2 s）**、720P **192 帧（8.0 s，641.6 s）**；旧 step0 钩子不移植。见 §10。
+
 ### 9.9 时长上限：以 plan1 同类推，不用 plan3（2026-11-29 更正）
 
 plan3 是 HyperFlow 6 步蒸馏 + factorized DiT + `disable_dynamic=True`，
@@ -370,3 +381,26 @@ Turbo 8 步线性模型：480P ≈ 24 s + 1.26×帧数；720P ≈ 24 s + 3.12×�
 
 8 步帧数指数 c≈0.9（plan1 20 步是 1.484），固定开销占比大导致短片"亚线性"；
 15 s 以上激活增长会重新主导，外推指数会回升。§9.7 的甜点值以本节为准。
+
+> **2026-12-18 更新**：本节是 0.46.3 旧内核（无 ContextWindows、`--reserve-vram 6`）的外推，已被 0.49.2 实测取代；现行边界与耗时见 §10。
+
+## 10. 2026-12-18 更新：ComfyUI 0.49.2 不交换边界
+
+环境升级：ComfyUI 0.46.3 → **0.49.2**，comfy-kitchen 0.2.41 → **0.2.44**，comfy-aimdo 0.6.0 → **0.6.2**（torch 2.12.0+rocm7.14.0 不变）。`latent_preview.py` 升级为原版（旧 step0 钩子被覆盖，**不移植**；备份 `latent_preview.py.step0free.bak`）。`custom_nodes/comfyui-sdpa-contiguous` 已移除（CK 路径不生效）。
+
+**B 配置启动参数**（见 `启动参数速查.md` §3）：
+```
+--enable-dynamic-vram --disable-pinned-memory --fp16-intermediates --disable-smart-memory --cache-none --use-ck-attention
+```
+
+**不交换判据（三条同时）**：`loaded completely … full load: True`；采样期 GPU 无 `<50%` 低谷、无 `<5%` 空闲；s/it 随帧数接近线性。仅 init `full load` 不算（E3 480P 362 帧 init full 但运行期交换 44 s）。
+
+| 目标 | 帧数 / 时长 | 工作流 | 加载 usable | 耗时（turbo 8 步） | 下一档（越界） |
+|---|---:|---|---:|---:|---|
+| 480P 最长 | **447 / 18.62 s** | `ctx124/overlap5` 4 窗 | full 11682.59 MB | **606.2 s 实测**（H3 8 步成片；2 步外推 597 s） | 464 帧 partial，offload 103.73 MB；接缝画质待人工看片 |
+| 720P 最长 | **192 / 8.0 s** | `ctx107/overlap22` 2 窗 | full 11967.86 MB | 641.6 s 实测 | 226 帧 partial，offload 1602 MB |
+
+- 拟合（权重 11322.39 MB，帧数 `17n+5`）：480P `usable ≈ 23446 − 26.32 × frames`；720P `usable ≈ 23386 − 59.47 × frames`。
+- 480P 362 帧三档：无窗 E3 运行期交换（44 s `<50%`，582.4 s）；`ctx124/ov39` 4 窗 588.64 s 无交换；`ctx124/ov5` 3 窗 2 步 47.31 s/it → 8 步外推 ~458 s（省 21%，接缝画质待人工验收）。
+- 生产档与提交器：`long/`（16 条 API + 16 张 UI：t2v/i2v/flf2v/ref2v × turbo 8 步 / 标准 20 步无 turbo × 480p447 / 720p192，`make_long.py` 生成）、`long/run_long.py --task ... --steps ...`，用法与未实测项见 `long/README.md`；20 步耗时 ~1352 s / ~1484 s 为同 s/it 外推，未实测。
+- 完整数据、GPU 采样与备份回滚：`0.49.2-性能测试-2026-12-18.md`。

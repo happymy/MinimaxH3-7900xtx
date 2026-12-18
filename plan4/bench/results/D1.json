@@ -1,0 +1,28 @@
+{
+  "tag": "D1",
+  "size": "864x480",
+  "frames": 124,
+  "steps": 8,
+  "seed": 3538674239439636468,
+  "ok": true,
+  "error": null,
+  "wall_s": 170.5,
+  "prompt_id": "f5dae471-79f0-4249-bc88-5c536ef66225",
+  "video": {
+    "filename": "Sulphur_H3_00002_.mp4",
+    "subfolder": "video",
+    "type": "output",
+    "metadata": {
+      "kind": "video",
+      "width": 864,
+      "height": 480,
+      "duration": 5.166666666666667,
+      "fps": 24.0,
+      "frame_count": 124
+    }
+  },
+  "log": {
+    "lines": 0,
+    "hits": {}
+  }
+}

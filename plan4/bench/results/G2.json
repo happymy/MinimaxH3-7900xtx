@@ -1,0 +1,28 @@
+{
+  "tag": "G2",
+  "size": "1280x736",
+  "frames": 192,
+  "steps": 8,
+  "seed": 3538674239439636468,
+  "ok": true,
+  "error": null,
+  "wall_s": 641.6,
+  "prompt_id": "44a3441b-9e40-48b7-9bf6-ff6c4f58f654",
+  "video": {
+    "filename": "Sulphur_H3_00012_.mp4",
+    "subfolder": "video",
+    "type": "output",
+    "metadata": {
+      "kind": "video",
+      "width": 1280,
+      "height": 736,
+      "duration": 8.0,
+      "fps": 24.0,
+      "frame_count": 192
+    }
+  },
+  "log": {
+    "lines": 0,
+    "hits": {}
+  }
+}

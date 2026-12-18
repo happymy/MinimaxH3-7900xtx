@@ -1,0 +1,68 @@
+C:\plan4\bench\run_case.py:6: SyntaxWarning: "\m" is an invalid escape sequence. Such sequences will not work in the future. Did you mean "\\m"? A raw string is also an option.
+  Reuses submit/wait from plan4\bat\multisegment\gen_sulphur_multisegment-4b.py.
+vram: freed (unloaded models)
+>>> D1 | 864x480 | 124 frames | 8 steps | seed=3538674239439636468
+  prompt_id: f5dae471-79f0-4249-bc88-5c536ef66225
+  段 1/1 已运行 0s
+  段 1/1 已运行 5s
+  段 1/1 已运行 10s
+  段 1/1 已运行 15s
+  段 1/1 已运行 20s
+  段 1/1 已运行 25s
+  段 1/1 已运行 30s
+  段 1/1 已运行 35s
+  段 1/1 已运行 40s
+  段 1/1 已运行 45s
+  段 1/1 已运行 50s
+  段 1/1 已运行 55s
+  段 1/1 已运行 60s
+  段 1/1 已运行 65s
+  段 1/1 已运行 70s
+  段 1/1 已运行 75s
+  段 1/1 已运行 80s
+  段 1/1 已运行 85s
+  段 1/1 已运行 90s
+  段 1/1 已运行 95s
+  段 1/1 已运行 100s
+  段 1/1 已运行 105s
+  段 1/1 已运行 110s
+  段 1/1 已运行 115s
+  段 1/1 已运行 120s
+  段 1/1 已运行 125s
+  段 1/1 已运行 130s
+  段 1/1 已运行 135s
+  段 1/1 已运行 140s
+  段 1/1 已运行 145s
+  段 1/1 已运行 150s
+  段 1/1 已运行 155s
+  段 1/1 已运行 160s
+  段 1/1 已运行 165s
+  段 1/1 完成  耗时 170.3s
+{
+  "tag": "D1",
+  "size": "864x480",
+  "frames": 124,
+  "steps": 8,
+  "seed": 3538674239439636468,
+  "ok": true,
+  "error": null,
+  "wall_s": 170.5,
+  "prompt_id": "f5dae471-79f0-4249-bc88-5c536ef66225",
+  "video": {
+    "filename": "Sulphur_H3_00002_.mp4",
+    "subfolder": "video",
+    "type": "output",
+    "metadata": {
+      "kind": "video",
+      "width": 864,
+      "height": 480,
+      "duration": 5.166666666666667,
+      "fps": 24.0,
+      "frame_count": 124
+    }
+  },
+  "log": {
+    "lines": 0,
+    "hits": {}
+  }
+}

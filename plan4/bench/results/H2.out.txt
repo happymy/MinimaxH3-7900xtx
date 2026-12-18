@@ -1,0 +1,107 @@
+vram: freed (unloaded models)
+>>> H2 | 864x480 | 464 frames | 1 steps | seed=3538674239439636468
+  prompt_id: 41fdd8de-9e43-4fe5-83a9-81ef78269c1c
+  段 1/1 已运行 0s
+  段 1/1 已运行 5s
+  段 1/1 已运行 10s
+  段 1/1 已运行 15s
+  段 1/1 已运行 20s
+  段 1/1 已运行 25s
+  段 1/1 已运行 30s
+  段 1/1 已运行 35s
+  段 1/1 已运行 40s
+  段 1/1 已运行 45s
+  段 1/1 已运行 50s
+  段 1/1 已运行 55s
+  段 1/1 已运行 60s
+  段 1/1 已运行 65s
+  段 1/1 已运行 70s
+  段 1/1 已运行 75s
+  段 1/1 已运行 80s
+  段 1/1 已运行 85s
+  段 1/1 已运行 90s
+  段 1/1 已运行 95s
+  段 1/1 已运行 100s
+  段 1/1 已运行 105s
+  段 1/1 已运行 110s
+  段 1/1 已运行 115s
+  段 1/1 已运行 120s
+  段 1/1 已运行 125s
+  段 1/1 已运行 130s
+  段 1/1 已运行 135s
+  段 1/1 已运行 140s
+  段 1/1 已运行 145s
+  段 1/1 已运行 150s
+  段 1/1 已运行 155s
+  段 1/1 完成  耗时 160.5s
+{
+  "tag": "H2",
+  "size": "864x480",
+  "frames": 464,
+  "steps": 1,
+  "seed": 3538674239439636468,
+  "ok": true,
+  "error": null,
+  "wall_s": 160.7,
+  "prompt_id": "41fdd8de-9e43-4fe5-83a9-81ef78269c1c",
+  "video": {
+    "filename": "Sulphur_H3_00015_.mp4",
+    "subfolder": "video",
+    "type": "output",
+    "metadata": {
+      "kind": "video",
+      "width": 864,
+      "height": 480,
+      "duration": 19.333333333333332,
+      "fps": 24.0,
+      "frame_count": 464
+    }
+  },
+  "log": {
+    "lines": 35,
+    "hits": {
+      "requested": [
+        "BooguTEModel_",
+        "MiniMaxH3",
+        "MiniMaxH3AudioVAE",
+        "MiniMaxH3VideoVAE"
+      ],
+      "loaded": [
+        [
+          "partially",
+          " 11235.27 MB usable, 11218.66 MB loaded, 103.73 MB offloaded, 16.61 MB buffer reserved, lowvram patches: 0"
+        ]
+      ],
+      "storage": [
+        [
+          "True",
+          "'C:\\\\plan4\\\\plan4\\\\ComfyUI\\\\models\\\\vae\\\\minimax_h3_audio_vae_fp32.safetensors'"
+        ],
+        [
+          "True",
+          "'C:\\\\plan4\\\\plan4\\\\ComfyUI\\\\models\\\\vae\\\\minimax_h3_video_vae_int8_convrot.safetensors'"
+        ],
+        [
+          "True",
+          "'C:\\\\plan4\\\\plan4\\\\ComfyUI\\\\models\\\\text_encoders\\\\qwen3-vl-8b-heretic-1.3.0_int8_convrot.safetensors'"
+        ],
+        [
+          "False",
+          ""
+        ]
+      ],
+      "staged": [
+        "10470",
+        "576",
+        "2677"
+      ],
+      "model_init": [
+        "Model Initializing"
+      ],
+      "prompt_done": [
+        "156.48"
+      ]
+    },
+    "prompt_executed_s": 156.48
+  }
+}

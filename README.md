@@ -2,9 +2,10 @@
 
 **Win11 + 32GB RAM + AMD RX 7900 XTX (24GB, gfx1100)：本地跑 MiniMax H3 视频生成（T2V / I2V / FLF2V / 参考图生视频）的部署与实测记录。**
 
-> **现状（2026-11-12 起重写）**：整条线已从「旧 portable 环境」换成 **Comfy Desktop 新环境 +
-> HyperFlow H3 Flash（14B 蒸馏加速版，GGUF）+ Qwen3-VL-8B + ClipProj**。
-> 现行文档只有 **`plan3/`**；`plan/`、`plan2/` 是旧 portable 环境的资产，**已废弃**，只留作历史对照。
+> **现状（2026-11-12 起重写；2026-12-18 补 plan4）**：H3 主线已从「旧 portable 环境」换成
+> **Comfy Desktop 新环境**。现行文档：**`plan3/`** = HyperFlow H3 Flash（14B 蒸馏加速版，GGUF）+ Qwen3-VL-8B + ClipProj 的快档；
+> **`plan4/`** = Sulphur 3 独立环境（`C:\plan4`，ComfyUI 0.49.2，长片档 `long/`：4 任务 t2v/i2v/flf2v/ref2v × Turbo 8 步 / 标准 20 步 × 480P 447 帧 / 720P 192 帧，共 16 条 API + 16 张 UI）。
+> `plan/`、`plan2/` 是旧 portable 环境的资产，**已废弃**，只留作历史对照。
 >
 > ### ✅ 强烈建议：换机 / 重装 / 复现，一律照 `plan3/` 的部署方式
 >
@@ -21,7 +22,8 @@
 
 | 目录 | 内容 | 状态 |
 |---|---|---|
-| **`plan3/`** | **现行**。新环境（ComfyUI 0.45.2 / ROCm 7.14）的 H3 全部资产：部署总结、工作流工具、11 条 API 工作流、UI 工作流镜像（`molbal_workflows/`）、bat 脚本族、提示词规则 | ✅ 唯一现行 |
+| **`plan3/`** | **现行**。新环境（ComfyUI 0.45.2 / ROCm 7.14）的 H3 全部资产：部署总结、工作流工具、11 条 API 工作流、UI 工作流镜像（`molbal_workflows/`）、bat 脚本族、提示词规则 | ✅ 现行（快档） |
+| **`plan4/`** | **现行**。Sulphur 3 独立环境 `C:\plan4`（ComfyUI 0.49.2 / ROCm 7.14）：20 步 / Turbo 8 步、480P 447 帧 / 720P 192 帧不交换长片档（`long/` 16 条：4 任务 × 2 步数档 × 2 预设）、`0.49.2-性能测试-2026-12-18.md`、测试台 `bench/` | ✅ 现行（长片档 / 去审查） |
 | `plan2/` | Qwen-Image 2.1 生图线（与 H3 无关，同机另一条线） | 旧环境，已废弃 |
 | `plan/` | 旧 portable 环境（0.39.x，原生 H3 20 步）全部资产；根目录旧版 README 已归档到 `plan/归档/README-portable-0.39-旧版.md` | 旧环境，已废弃 |
 | `src/` | infinite-creation 等下游接入配置（`config.json` 的 workflow key 未变，换的是 specs 里的 sourceFile） | 已随新工作流对齐 |

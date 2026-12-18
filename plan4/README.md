@@ -36,7 +36,7 @@
 | `tools\apply_s3_params.py` | 套用 S3 官方采样参数（SigmaShift + Euler），幂等且防自引用 |
 | `bat\gen_sulphur_multisegment-4b.py` | 多段生成（t2v / 首帧续接），20 步首测脚本 |
 | `bat\gen_sulphur_multisegment-4b-turbo.py` | Turbo LoRA 8 步脚本（`LoraLoaderModelOnly` 节点 1c） |
-| `bat\run_turbo_tests.md` | Turbo 全套实测记录：耗时已测、**显存峰值待补**、step0 A/B 待做 |
+| `bat\run_turbo_tests.md` | Turbo 实测记录（2026-11-29 旧内核 + 2026-12-18 0.49.2 更新注记：显存/GPU 已采、step0 已定论不移植） |
 | `bat\gen_h3_{multisegment,ref2va,scenes,scenes_ref}-8b*.py` | plan1 的 8 个 8B / 8B-heretic 脚本，模型常量已换 Sulphur |
 | `bat\run_workflow.py` | 通用提交器，读任意 `API_workflows` 图，支持 24 种组合 |
 | `bat\*.bat` | 15 个启动器：双击=默认参数，命令行可带参数（`%*` 转发）；用 `%~dp0` 相对路径，可随目录搬迁 |
@@ -47,7 +47,8 @@
 | `bat\gen_extract_frames.py` | 抽帧工具（ffmpeg 路径已修为 9.1） |
 | `bat\gen_h3_qc_frames.py` | 帧质检工具（ffmpeg 路径已修为 9.1） |
 | `bat\free_vram.py` | `/free` 显存释放工具 |
-| `bat\step0_free.py` / `.bat` | step0 卸 DiT **flag 开关**：钩子 `--install` 装一次（重启一次），之后双击=开 / `--off`=关 / `--status`=查，改文件即生效不用重启 |
+| `bat\step0_free.py` / `.bat` | step0 卸 DiT **flag 开关**：钩子 `--install` 装一次（重启一次），之后双击=开 / `--off`=关 / `--status`=查，改文件即生效不用重启（0.49.2 起不移植，见 §6） |
+| `long\` | **长片档（0.49.2 起，单独一套）**：4 任务（t2v/i2v/flf2v/ref2v）× turbo 8 步 / 标准 20 步 × 480P 447 帧 / 720P 192 帧共 16 条 API + 16 张 UI 工作流，`make_long.py` 生成器，`run_long.py` / `.bat` 提交器；见 `long\README.md` |
 
 **4 条任务与原生节点**：
 
@@ -79,9 +80,10 @@ Sulphur 没有 ref2va 专用权重（官方 `s3_ref2va` 标注 not trained），
 
 Sulphur 3 是**标准非 Turbo 的 H3 fine-tune**，20 步采样范式与 plan1 一致，
 与 plan3 的 HyperFlow 6 步蒸馏线不兼容。因此模型与工作流走 plan1 形态，
-环境用 plan3 的较新内核（实机 0.46.3 / torch 2.12+ROCm 7.14），
+环境用 plan3 的较新内核（**2026-12-18 已升级到 0.49.2** / torch 2.12+ROCm 7.14），
 **不混 HyperFlow 的节点与 schedule**；采样参数按 S3 官方修正为 euler + shift 12/3。
-加速走 Turbo LoRA 8 步（官方唯一推荐）；长片用 plan1 同类基线推时长，不用 plan3 的墙。
+加速走 Turbo LoRA 8 步（官方唯一推荐）；长片用 0.49.2 实测边界（B 配置 + ContextWindows：
+480P 447 帧 / 720P 192 帧，见 `long\README.md` 与 `0.49.2-性能测试-2026-12-18.md`），不用旧内核的 226/90 墙。
 
 ## 3. 省显存三件事
 
@@ -121,6 +123,10 @@ Sulphur 3 是**标准非 Turbo 的 H3 fine-tune**，20 步采样范式与 plan1 
 - [x] step0 改成 **flag 文件开关**：钩子常驻 + `user\step0-flag.txt`（1/0），改文件下一个任务生效、
       不用重启；双击 `step0_free.bat`=开、`--off`=关、`--status`=查。当前 **flag=0（关）**
 - [x] 8188 端口已释放，供后台任务使用
+- [x] **2026-12-18 ComfyUI 0.49.2 复测**：480P 不交换边界 **447 帧（18.62 s，8 步成片 H3 实测 606.2 s）**、720P **192 帧（8.0 s，实测 641.6 s）**；
+      启动参数用 B 配置（去 `--reserve-vram 6`、保留 `--use-ck-attention`、`--disable-pinned-memory`），
+      `usable` 全量加载后由 ContextWindows 消除运行期交换；旧 step0 钩子不移植；H3 成片已出（接缝画质待人工看片）。
+      测试报告 `0.49.2-性能测试-2026-12-18.md`，生产档 `long\`（16 条：4 任务 × turbo 8 / 标准 20 步 × 2 预设；flf2v 非 turbo 480p447 1 步冒烟 `full load: True` / `Prompt executed 165.87 s` / 447 帧通过，20 步耗时 ~1352 / ~1484 s 为外推未实测）
 
 ## 5. S3 官方参数与提示词（2026-11-26 核实）
 
@@ -149,13 +155,18 @@ H3 用三段式（`integrated_multimodal_description` 等）；社区没有 Sulp
 
 - **预览**：新版 `--preview-method auto` 是 latent2rgb 缩略图，不占权重显存；
   plan1 的 `preview_watch` 补丁未移植（不需要，新版自带预览）。
-  step0 卸 DiT 改为 flag 文件开关（钩子常驻 + `step0-flag.txt`），当前 **flag=0（关）**，
-  双击 `step0_free.bat` 开、`--off` 关，下一个任务生效不用重启。
-  **step0 卸载是防爆显存卡死，不是提速**——短片不卸也可能没事，长片/高分才需要装回。
+  step0 卸载钩子在 0.49.2 升级时被原版覆盖，**不移植**（0.49.2 原版 `latent_preview.py` 已无钩子）；
+  当前「不交换」路线（去 `--reserve-vram 6` + ContextWindows）不靠卸载防爆。旧 flag 机制只在旧内核有效，
+  备份 `latent_preview.py.step0free.bak` 可回滚。详见 `0.49.2-性能测试-2026-12-18.md` §2.7。
+- **0.49.2 不交换边界（ContextWindows 档，B 配置启动参数）**：
+  480P **447 帧（18.62 s，turbo 8 步成片 H3 实测 606.2 s）**；720P **192 帧（8.0 s，实测 641.6 s）**；
+  下一档 464 帧 / 226 帧即 `loaded partially`（offload 103.7 / 1602 MB）。生产档见 `long\README.md`（4 任务 × turbo 8 步 / 标准 20 步 × 2 预设 = 16 条）。
+  判据：`full load: True` + 采样期无 `<50%` GPU 低谷 + s/it 随帧数线性（仅 init full load 不够）。
 - **帧数**：`17k+5` 网格，20 s → 481 帧（20.04 s）。官方训练范围 124–362 帧，
   481 帧属分布外。plan1 同类证据：step0 卸载下 480P 20 s 跑完 2391 s，驻留 19 G / 余 5 G。
 - **采样**：20 步 / `simple` / `euler` / `MiniMaxH3SigmaShift(video 12, audio 3)` / cfg 1.0；
   Turbo 档 8 步 + `LoraLoaderModelOnly`。
-- **时长（以 plan1 同类推，不用 plan3）**：480P 10 s 已实测 330 s（Turbo）；20 s 预测 ~620 s；
-  720P 5 s 已实测 411 s（Turbo），10 s 预测 ~750 s。详见主文档 §9.7 / §9.8。
+- **时长**：0.49.2 + B 配置下（2026-12-18）480P Turbo 8 步：124 帧 ~170 s、226 帧 ~315 s、362 帧 ~458-589 s、**447 帧 606.2 s（H3 成片实测）**；
+  720P：90 帧 ~273 s、**192 帧 641.6 s**。`weight` 仍是 11.3 GB，超边界需降权重占用（更低比特量化）或接受 offload。
+  （旧内核 2026-11-29 数字：480P 10 s 330 s、20 s 预测 ~620 s；720P 5 s 411 s、10 s 预测 ~750 s，见主文档 §9.7 / §9.8）
 - **许可**：MiniMax H3 Community License（含区域与用途限制），商用前自行核对。
