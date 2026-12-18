@@ -48,7 +48,7 @@
 | `bat\gen_h3_qc_frames.py` | 帧质检工具（ffmpeg 路径已修为 9.1） |
 | `bat\free_vram.py` | `/free` 显存释放工具 |
 | `bat\step0_free.py` / `.bat` | step0 卸 DiT **flag 开关**：钩子 `--install` 装一次（重启一次），之后双击=开 / `--off`=关 / `--status`=查，改文件即生效不用重启（0.49.2 起不移植，见 §6） |
-| `long\` | **长片档（0.49.2 起，单独一套）**：4 任务（t2v/i2v/flf2v/ref2v）× turbo 8 步 / 标准 20 步 × 480P 447 帧 / 720P 192 帧共 16 条 API + 16 张 UI 工作流，`make_long.py` 生成器，`run_long.py` / `.bat` 提交器；见 `long\README.md` |
+| `long\` | **长片档（0.49.2 起，单独一套）**：4 任务（t2v/i2v/flf2v/ref2v）× turbo 8 步 / 标准 20 步 × 480P 447 帧 / 720P 192 帧共 16 条 API + 16 张 UI 工作流，`make_long.py` 生成器，`run_long.py` / `.bat` 通用提交器，`make_bats.py` 生成 16 个专用 `run_<task>_<turbo\|20step>_<preset>.bat`；见 `long\README.md` |
 
 **4 条任务与原生节点**：
 

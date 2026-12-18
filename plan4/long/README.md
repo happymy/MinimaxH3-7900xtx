@@ -38,7 +38,9 @@ ComfyUI 启动参数里**不要有 `--reserve-vram 6`**，并保留 `--use-ck-at
 | `workflows/` | 同名 16 张 UI 工作流（可拖进 Comfy Desktop 编辑预览，节点位置未手工整理） |
 | `make_long.py` | 生成上面 16 条 API + 16 张 UI：只读复用 `plan4/API_workflows/` 基准图，插入 `MiniMaxH3ContextWindows`（节点 `1d`）；需要 ComfyUI 在线读 `/object_info` |
 | `run_long.py` | 提交器：选预设/任务/步数 → 上传图片 → 覆盖提示词/seed → 提交 → 下载并保存 mp4 |
-| `run_long.bat` | 双击/命令行入口 |
+| `run_long.bat` | 通用入口（直接透传 `%*`） |
+| `run_<task>_<turbo\|20step>_<480p447\|720p192>.bat` | 16 个专用入口（4 任务 × 2 步数档 × 2 预设），固定 preset/task/steps 并透传 `%*`（`--image` / `--last-image` / `--out` / `--seed` 等） |
+| `make_bats.py` | 生成上面 16 个专用 bat（UTF-8 无 BOM + CRLF，可重复运行；不需要 ComfyUI 在线） |
 
 ## 用法
 
@@ -58,6 +60,10 @@ python run_long.py 480p447 --task ref2v --image ref.png --steps 20 --out out_ref
 
 # 只跑预设的默认组合（T2V + turbo 8 步）
 python run_long.py 720p192
+
+# 专用 bat（双击或命令行；固定任务/步数/预设，追加参数透传给 run_long.py）
+.\run_t2v_turbo_480p447.bat
+.\run_flf2v_20step_720p192.bat --image first.png --last-image last.png --out out.mp4
 ```
 
 - `--steps`：`8`（默认，Turbo LoRA）= 8 步；`20` = 标准 20 步（不带 turbo）。两者分别对应带/不带 `_turbo` 的工作流文件。
@@ -65,7 +71,7 @@ python run_long.py 720p192
 - 提示词仍由 `--prompt-file` 指定（默认 `C:\plan4\bat\prompt.txt`，文件必须存在且非空）。
 - `--seed` 省略时随机；`--out` 省略时输出到当前目录 `sulphur_long_<task>_<preset>_<steps>step_<seed>.mp4`。
 - `--workflow <json>` 可覆盖默认选中的 API 工作流。
-- 实机同步位置：`C:\plan4\long\`（与仓库同结构）。`run_long.py` 依赖 `C:\plan4\bat\multisegment\gen_sulphur_multisegment-4b.py` 的 API 复用函数。
+- 实机同步位置：`C:\plan4\long\`（与仓库同结构，含 16 个专用 bat 与 `make_bats.py`）。`run_long.py` 依赖 `C:\plan4\bat\multisegment\gen_sulphur_multisegment-4b.py` 的 API 复用函数。
 - 提交前确认 ComfyUI 已按上面的启动参数启动（`/system_stats` 的 `argv` 非空且含 `--use-ck-attention`、无 `--reserve-vram`）。
 
 ## 判据与已知限制
