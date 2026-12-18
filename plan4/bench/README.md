@@ -26,8 +26,9 @@
 
 ## 已实测结果速查
 
-基准：480P = 864×480，720P = 1280×736，turbo 8 步，B 配置启动参数：
-`--enable-dynamic-vram --disable-pinned-memory --fp16-intermediates --disable-smart-memory --cache-none --use-ck-attention`
+基准：480P = 864×480，720P = 1280×736，turbo 8 步，生产 B 配置启动参数：
+`--enable-dynamic-vram --disable-pinned-memory --fp16-intermediates --disable-smart-memory --cache-none --use-ck-attention --preview-method auto`
+（`--preview-method auto` 的采样预览显示在自定义采样器 `SamplerCustomAdvanced` 节点上，不是 `SaveVideo`；bench 测试台的 `start_comfy.ps1` 固定加 `--preview-method none` 排除预览干扰，下表数据均在该条件下测得。）
 
 | 分辨率 | 不交换边界 | 工作流 | 加载 | 耗时 | 越界下一档 |
 |---|---|---|---|---|---|

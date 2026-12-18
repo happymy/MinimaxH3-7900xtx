@@ -1,6 +1,6 @@
 # Sulphur 3 省显存部署总结（plan4）
 
-> **2026-12-18 更新（ComfyUI 0.49.2）**：环境已升级到 0.49.2；启动参数改为 §3 的 B 配置（去掉 `--reserve-vram 6`，显式带 `--enable-dynamic-vram --disable-pinned-memory`）；480P/720P 不交换边界实测 **447 帧（18.62 s，8 步成片 H3 实测 606.2 s）/ 192 帧（8.0 s，641.6 s）**（Turbo 8 步 + ContextWindows；耗时预测 6/8/20 步 = 480P 471 / 606.2 / 1352 s、720P 501 / 641.6 / 1484 s，仅 8 步实测，6 步 `--steps` 不支持）；旧 step0 钩子不移植。详见 `0.49.2-性能测试-2026-12-18.md` 与 §10，生产档 `long\`（16 条：4 任务 t2v/i2v/flf2v/ref2v × turbo 8 步 / 标准 20 步 × 2 预设）。后文 §3/§9 的 0.46.3 环境与 226/90 帧上限是 2026-11-29 历史记录。
+> **2026-12-18 更新（ComfyUI 0.49.2）**：环境已升级到 0.49.2；启动参数改为 §3 的 B 配置（去掉 `--reserve-vram 6`，显式带 `--enable-dynamic-vram --disable-pinned-memory`，并带 `--preview-method auto` 开启采样预览——画面显示在自定义采样器 `SamplerCustomAdvanced` 节点上，不是 `SaveVideo`）；480P/720P 不交换边界实测 **447 帧（18.62 s，8 步成片 H3 实测 606.2 s）/ 192 帧（8.0 s，641.6 s）**（Turbo 8 步 + ContextWindows；耗时预测 6/8/20 步 = 480P 471 / 606.2 / 1352 s、720P 501 / 641.6 / 1484 s，仅 8 步实测，6 步 `--steps` 不支持）；旧 step0 钩子不移植。详见 `0.49.2-性能测试-2026-12-18.md` 与 §10，生产档 `long\`（16 条：4 任务 t2v/i2v/flf2v/ref2v × turbo 8 步 / 标准 20 步 × 2 预设）。后文 §3/§9 的 0.46.3 环境与 226/90 帧上限是 2026-11-29 历史记录。
 
 ## 1. 目标
 
@@ -49,9 +49,9 @@
 
 **2026-12-18 起（ComfyUI 0.49.2）B 配置**：
 ```
---enable-dynamic-vram --disable-pinned-memory --fp16-intermediates --disable-smart-memory --cache-none --use-ck-attention
+--enable-dynamic-vram --disable-pinned-memory --fp16-intermediates --disable-smart-memory --cache-none --use-ck-attention --preview-method auto
 ```
-（`--preview-method auto` 可保留，latent2rgb 缩略图不占权重显存；**不要 `--reserve-vram 6`**。）
+（`--preview-method auto` 开启采样预览（latent2rgb 缩略图，显示在自定义采样器 `SamplerCustomAdvanced` 节点上，不是 `SaveVideo`；不占权重显存）；0.49.2 默认 `none` 会无预览。**不要 `--reserve-vram 6`**。）
 0.49.2 实测：去掉 `--reserve-vram 6` 让 usable 14,738.50 → 20,182.50 MB；`--disable-pinned-memory` 保留（pinned 无收益且 RAM 更紧）；关 CK 慢约 70%。见 `0.49.2-性能测试-2026-12-18.md`。
 
 **历史（2026-11-26，0.46.3 内核）**：启动参数为
@@ -390,8 +390,9 @@ Turbo 8 步线性模型：480P ≈ 24 s + 1.26×帧数；720P ≈ 24 s + 3.12×�
 
 **B 配置启动参数**（见 `启动参数速查.md` §3）：
 ```
---enable-dynamic-vram --disable-pinned-memory --fp16-intermediates --disable-smart-memory --cache-none --use-ck-attention
+--enable-dynamic-vram --disable-pinned-memory --fp16-intermediates --disable-smart-memory --cache-none --use-ck-attention --preview-method auto
 ```
+`--preview-method auto` 让采样预览显示在自定义采样器（`SamplerCustomAdvanced`）节点上（latent2rgb 缩略图，不是 `SaveVideo`；0.49.2 默认 `none` 无预览）。
 
 **不交换判据（三条同时）**：`loaded completely … full load: True`；采样期 GPU 无 `<50%` 低谷、无 `<5%` 空闲；s/it 随帧数接近线性。仅 init `full load` 不算（E3 480P 362 帧 init full 但运行期交换 44 s）。
 

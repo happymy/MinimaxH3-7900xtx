@@ -25,11 +25,12 @@ ComfyUI 0.49.2 + RX 7900 XTX 24GB 上「不触发显存交换」的 480P/720P �
 ComfyUI 启动参数里**不要有 `--reserve-vram 6`**，并保留 `--use-ck-attention`：
 
 ```
---enable-dynamic-vram --disable-pinned-memory --fp16-intermediates --disable-smart-memory --cache-none --use-ck-attention
+--enable-dynamic-vram --disable-pinned-memory --fp16-intermediates --disable-smart-memory --cache-none --use-ck-attention --preview-method auto
 ```
 
 - 缺 `--use-ck-attention` 会慢约 70%。
 - 带 `--reserve-vram 6` 会少约 5.4 GB usable，长片直接 partial load。
+- `--preview-method auto` 开启采样预览（latent2rgb 缩略图）：画面显示在**自定义采样器（`SamplerCustomAdvanced`）**节点上，不是 `SaveVideo`；0.49.2 默认 `none`，缺了它采样期无预览。bench 测试台故意用 `none` 排除干扰。
 - 不移植旧 step0 卸载钩子（0.49.2 原版 `latent_preview.py` 无钩子，当前路线不交换，不需要）。
 
 ## 文件
@@ -74,7 +75,7 @@ python run_long.py 720p192
 - `--seed` 省略时随机；`--out` 省略时输出到当前目录 `sulphur_long_<task>_<preset>_<steps>step_<seed>.mp4`。
 - `--workflow <json>` 可覆盖默认选中的 API 工作流。
 - 实机同步位置：`C:\plan4\long\`（与仓库同结构，含 16 个专用 bat 与 `make_bats.py`）。`run_long.py` 依赖 `C:\plan4\bat\multisegment\gen_sulphur_multisegment-4b.py` 的 API 复用函数。
-- 提交前确认 ComfyUI 已按上面的启动参数启动（`/system_stats` 的 `argv` 非空且含 `--use-ck-attention`、无 `--reserve-vram`）。
+- 提交前确认 ComfyUI 已按上面的启动参数启动（`/system_stats` 的 `argv` 非空且含 `--use-ck-attention`、`--preview-method auto`、无 `--reserve-vram`）。
 
 ## 判据与已知限制
 

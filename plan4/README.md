@@ -124,7 +124,7 @@ Sulphur 3 是**标准非 Turbo 的 H3 fine-tune**，20 步采样范式与 plan1 
       不用重启；双击 `step0_free.bat`=开、`--off`=关、`--status`=查。当前 **flag=0（关）**
 - [x] 8188 端口已释放，供后台任务使用
 - [x] **2026-12-18 ComfyUI 0.49.2 复测**：480P 不交换边界 **447 帧（18.62 s，8 步成片 H3 实测 606.2 s）**、720P **192 帧（8.0 s，实测 641.6 s）**；
-      启动参数用 B 配置（去 `--reserve-vram 6`、保留 `--use-ck-attention`、`--disable-pinned-memory`），
+      启动参数用 B 配置（去 `--reserve-vram 6`、保留 `--use-ck-attention`、`--disable-pinned-memory`、`--preview-method auto`），
       `usable` 全量加载后由 ContextWindows 消除运行期交换；旧 step0 钩子不移植；H3 成片已出（接缝画质待人工看片）。
       测试报告 `0.49.2-性能测试-2026-12-18.md`，生产档 `long\`（16 条：4 任务 × turbo 8 / 标准 20 步 × 2 预设；flf2v 非 turbo 480p447 1 步冒烟 `full load: True` / `Prompt executed 165.87 s` / 447 帧通过，20 步耗时 ~1352 / ~1484 s 为外推未实测）
 
@@ -153,7 +153,7 @@ H3 用三段式（`integrated_multimodal_description` 等）；社区没有 Sulp
 
 ## 6. 重要边界
 
-- **预览**：新版 `--preview-method auto` 是 latent2rgb 缩略图，不占权重显存；
+- **预览**：`--preview-method auto` 是 latent2rgb 缩略图，不占权重显存；采样预览画面显示在**自定义采样器（`SamplerCustomAdvanced`）节点**上，不是 `SaveVideo` 节点；0.49.2 默认 `none`，启动参数必须带 `--preview-method auto` 才有预览；
   plan1 的 `preview_watch` 补丁未移植（不需要，新版自带预览）。
   step0 卸载钩子在 0.49.2 升级时被原版覆盖，**不移植**（0.49.2 原版 `latent_preview.py` 已无钩子）；
   当前「不交换」路线（去 `--reserve-vram 6` + ContextWindows）不靠卸载防爆。旧 flag 机制只在旧内核有效，

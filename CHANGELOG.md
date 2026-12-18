@@ -29,6 +29,14 @@
 - 测试期间安装的 `custom_nodes\comfyui-sdpa-contiguous` 已移除（开了 `--use-ck-attention` 时走 `comfy_kitchen.int8_attention`，插件不生效；关 CK 改用 SDPA 会慢 70%）。
 - 推荐启动参数：在 plan4 原参数基础上只删 `--reserve-vram 6`（usable 从 14738.50 → 20182.50 MB，长片不再 partial load）。pinned 无收益，保持 `--disable-pinned-memory`。
 
+### 预览参数对齐（2026-12-18）
+- 现象：0.49.2 采样期无预览，工作流窗口拉大也无效。原因：`--preview-method` 默认 `none`（无预览），生产 B 配置未带；采样预览来自 `SamplerCustomAdvanced` 的采样回调，显示在**自定义采样器节点**上，不是 `SaveVideo`（`SaveVideo` 只是完工产物预览）。
+- 生产 B 配置统一补 `--preview-method auto`：
+  `--enable-dynamic-vram --disable-pinned-memory --fp16-intermediates --disable-smart-memory --cache-none --use-ck-attention --preview-method auto`
+  （latent2rgb 缩略图，不占权重显存）；bench 测试台仍固定 `--preview-method none` 排除实测干扰。
+- 文档同步：`启动参数速查.md`（§0 表、§3 现行参数、§4 参数说明）、`plan4/long/README.md`、`plan4/Sulphur3-省显存部署总结.md`（顶部、§3、§10）、`plan4/README.md`（§4 实测、§6 边界）、`plan4/0.49.2-性能测试-2026-12-18.md` §2.8、`实测总清单-长度耗时显存墙.md` §3.4、`plan4/bench/README.md`；`C:\plan4\long\README.md` 已同步。
+- 本机 `C:\Users\GAME\AppData\Roaming\Comfy Desktop\installations.json` 的 plan4 `launchArgs` 已追加 `--preview-method auto`，进程命令行已确认生效（下文“launchArgs 未改”为当日更早状态）。
+
 ### 未改动
 - 仓库内既有 plan1–4 脚本、工作流、`API_workflows/sulphur_t2v_8b_heretic_turbo.json` 均未改。
-- Comfy Desktop launchArgs 未改，需在 Desktop 实例设置里手动删 `--reserve-vram 6`。
+- Comfy Desktop launchArgs 的 `--reserve-vram 6` 删除与 `--preview-method auto` 追加均由用户在 Desktop 手动完成，脚本/工作流未改。
